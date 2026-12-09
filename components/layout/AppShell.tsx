@@ -1,0 +1,217 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useState } from "react";
+import {
+  ArrowLeftRight,
+  BookOpen,
+  Calendar,
+  ExternalLink,
+  Home,
+  LayoutGrid,
+  Menu,
+  Sparkles,
+  Trophy,
+  Users,
+  X,
+} from "lucide-react";
+import { fr } from "@/lib/i18n/fr";
+
+const DISCORD_URL =
+  process.env.NEXT_PUBLIC_DISCORD_INVITE_URL || "https://discord.gg/mdg-draft-league";
+
+const PRIMARY_NAV = [
+  { href: "/", label: fr.nav.home, icon: Home },
+  { href: "/classement", label: fr.nav.standings, icon: Trophy },
+  { href: "/matchs", label: fr.nav.matches, icon: Calendar },
+  { href: "/coachs", label: fr.nav.coaches, icon: Users },
+];
+
+const SECONDARY_NAV = [
+  { href: "/pokemon", label: fr.nav.pokemon, icon: Sparkles },
+  { href: "/draft", label: fr.nav.draft, icon: LayoutGrid },
+  { href: "/transactions", label: fr.nav.transactions, icon: ArrowLeftRight },
+  { href: "/regles", label: fr.nav.rules, icon: BookOpen },
+];
+
+function MdgCrest() {
+  return (
+    <svg
+      width="32"
+      height="32"
+      viewBox="0 0 32 32"
+      fill="none"
+      aria-hidden="true"
+      className="shrink-0"
+    >
+      <rect width="32" height="32" rx="9" fill="#151B2E" stroke="#FFC933" strokeWidth="1.5" />
+      <path d="M6 16H26" stroke="#2A3044" strokeWidth="2.5" />
+      <path d="M8 16A8 8 0 0 1 24 16" fill="#E5334B" />
+      <path d="M8 16A8 8 0 0 0 24 16" fill="#22C55E" />
+      <circle cx="16" cy="16" r="3.5" fill="#0B1020" stroke="#FFC933" strokeWidth="2" />
+    </svg>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [moreOpen, setMoreOpen] = useState(false);
+
+  const isActive = (href: string) =>
+    href === "/" ? pathname === "/" : pathname.startsWith(href);
+
+  return (
+    <div className="flex min-h-dvh flex-col bg-background text-on-background">
+      {/* Desktop & Mobile Top Header */}
+      <header className="sticky top-0 z-40 border-b border-outline-subtle bg-background/90 backdrop-blur-md">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-4 px-4 lg:px-6">
+          <Link href="/" className="flex items-center gap-2.5">
+            <MdgCrest />
+            <div className="flex flex-col">
+              <span className="font-display text-base font-bold leading-tight tracking-tight text-on-background">
+                {fr.brand.name}
+              </span>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+                {fr.brand.seasonLabel(3)} • {fr.brand.country}
+              </span>
+            </div>
+          </Link>
+
+          {/* Desktop Nav */}
+          <nav aria-label="Navigation principale" className="hidden items-center gap-1 lg:flex">
+            {[...PRIMARY_NAV, ...SECONDARY_NAV].map((item) => {
+              const active = isActive(item.href);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-primary/15 text-primary"
+                      : "text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface"
+                  }`}
+                >
+                  {item.label}
+                </Link>
+              );
+            })}
+          </nav>
+
+          <div className="flex items-center gap-2">
+            <span className="hidden rounded-full border border-outline-subtle bg-surface-card px-2.5 py-1 text-xs font-semibold text-on-surface-card sm:inline-flex">
+              {fr.brand.seasonLabel(3)}
+            </span>
+            <a
+              href={DISCORD_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary transition-transform hover:brightness-105 active:scale-[0.98] sm:text-sm"
+            >
+              <span>Discord</span>
+              <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-24 pt-5 lg:px-6 lg:pb-12 lg:pt-8">
+        {children}
+      </main>
+
+      {/* Footer */}
+      <footer className="border-t border-outline-subtle bg-surface-muted/60 pb-24 pt-6 lg:pb-8">
+        <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-4 text-xs text-on-surface-muted sm:flex-row sm:items-center sm:justify-between lg:px-6">
+          <p>{fr.footer.disclaimer}</p>
+          <p>{fr.footer.dataSource}</p>
+        </div>
+      </footer>
+
+      {/* Mobile "Plus" Drawer */}
+      {moreOpen && (
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-black/70 backdrop-blur-xs lg:hidden"
+          onClick={() => setMoreOpen(false)}
+        >
+          <div
+            className="w-full rounded-t-2xl border-t border-outline-subtle bg-surface-card p-5 pb-8"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <span className="font-display text-base font-bold text-on-surface">
+                Explorer la ligue
+              </span>
+              <button
+                type="button"
+                onClick={() => setMoreOpen(false)}
+                aria-label="Fermer le menu"
+                className="rounded-lg bg-surface-elevated p-2 text-on-surface-muted hover:text-on-surface"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="grid grid-cols-2 gap-2.5">
+              {SECONDARY_NAV.map((item) => {
+                const Icon = item.icon;
+                const active = isActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    onClick={() => setMoreOpen(false)}
+                    className={`flex items-center gap-2.5 rounded-xl border p-3.5 text-sm font-semibold ${
+                      active
+                        ? "border-primary/50 bg-primary/15 text-primary"
+                        : "border-outline-subtle bg-surface-muted text-on-surface-card"
+                    }`}
+                  >
+                    <Icon className="h-4 w-4 shrink-0" />
+                    <span>{item.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Mobile Bottom Tab Bar */}
+      <nav
+        aria-label="Navigation mobile"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-subtle bg-surface-card/95 backdrop-blur-md lg:hidden"
+      >
+        <div className="grid h-16 grid-cols-5">
+          {PRIMARY_NAV.map((item) => {
+            const Icon = item.icon;
+            const active = isActive(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${
+                  active ? "text-primary" : "text-on-surface-muted"
+                }`}
+              >
+                <Icon className="h-5 w-5" />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMoreOpen(true)}
+            className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold ${
+              SECONDARY_NAV.some((s) => isActive(s.href))
+                ? "text-primary"
+                : "text-on-surface-muted"
+            }`}
+          >
+            <Menu className="h-5 w-5" />
+            <span>{fr.nav.more}</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+  );
+}
