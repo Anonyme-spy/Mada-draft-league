@@ -38,7 +38,9 @@ export const getLeagueData = unstable_cache(
   fetchAndParseLeagueData,
   ["mdg-dl-season-3-data"],
   {
-    revalidate: 3600,
+    // Keep the live sheet fresh: re-validate at most once a minute.
+    // Pages using this become ISR with the same period.
+    revalidate: 60,
     tags: ["league-data"],
   }
 );

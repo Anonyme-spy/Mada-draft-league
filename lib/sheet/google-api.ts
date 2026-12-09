@@ -42,7 +42,7 @@ export async function fetchGoogleSheetGrid(
   setupUrl.searchParams.set("valueRenderOption", "UNFORMATTED_VALUE");
 
   const setupRes = await fetch(setupUrl.toString(), {
-    next: { revalidate: 3600, tags: ["league-data"] },
+    cache: "no-store",
   });
   if (!setupRes.ok) {
     throw new Error(`Google Sheets Setup fetch failed (${setupRes.status})`);
@@ -70,7 +70,7 @@ export async function fetchGoogleSheetGrid(
   }
 
   const batchRes = await fetch(batchUrl.toString(), {
-    next: { revalidate: 3600, tags: ["league-data"] },
+    cache: "no-store",
   });
   if (!batchRes.ok) {
     throw new Error(`Google Sheets batchGet failed (${batchRes.status})`);
@@ -98,7 +98,7 @@ export async function fetchPublicXlsxGrid(sheetId: string): Promise<SheetGrid> {
     sheetId
   )}/export?format=xlsx`;
   const res = await fetch(url, {
-    next: { revalidate: 3600, tags: ["league-data"] },
+    cache: "no-store",
     signal: AbortSignal.timeout(45_000),
   });
   if (!res.ok) {
