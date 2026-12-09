@@ -18,7 +18,6 @@ export const fr = {
     joinDiscord: "Rejoindre le Discord",
   },
   home: {
-    heroEyebrow: "Ligue Compétitive Pokémon • Madagascar",
     heroTitle: "MDG Draft League — Saison 3",
     heroSubtitle:
       "Suivez le classement en direct, les affiches de la semaine, les statistiques des Pokémon et les mouvements de Free Agency.",
@@ -50,7 +49,7 @@ export const fr = {
       streak: "Série",
     },
     tiebreakNote:
-      "Départage : Victoires, puis différentiel de points (+/-), puis confrontation directe.",
+      "Départage : victoires, puis points, puis différentiel (+/-), puis confrontation directe, puis Strength of Schedule.",
   },
   matches: {
     title: "Calendrier & Matchs",
@@ -120,7 +119,48 @@ export const fr = {
     title: "Règlement & À propos",
     subtitle: "Paramètres officiels de la MDG Draft League — Saison 3.",
     settingsTitle: "Paramètres de la ligue",
-    formatTitle: "Format & Clauses",
+    combatTitle: "Règles de combat",
+    combat: [
+      "VGC Doubles (Reg M-C) sur Pokémon Champions, la seule plateforme acceptée (aucun simulateur).",
+      "Matchs en Best-of-Three (BO3), Pokémon de niveau 50. Chaque coach enregistre 6 Pokémon issus de son effectif drafté (équipe de 6, sélection de 4).",
+      "Closed Team Sheets : seul l'aperçu d'équipe du jeu est visible ; le Méga Capitaine est connu de tous depuis le draft.",
+      "Méga Capitaine : 1er pick obligatoire, seul Pokémon autorisé à méga-évoluer (Mega Stone obligatoire), fixe pour toute la saison.",
+      "Timers Reg M-C : 20 min par partie · 7 min par joueur · 45 s par tour · 90 s d'aperçu d'équipe.",
+      "Clauses : Species Clause, Item Clause, Mega Clause (une seule Méga par combat, réservée au Méga Capitaine). Tout contenu ajouté après la Reg M-C est interdit.",
+      "Ghosting (recevoir des conseils pendant le match) strictement interdit : expulsion immédiate. 7 jours par semaine pour jouer son match.",
+    ],
+    regNote:
+      "La Reg M-C reste en vigueur toute la saison, même après sa fin officielle le 2 décembre 2026 : si la Reg M-D arrive en cours de saison, seuls les Pokémon, Mégas, objets et mécaniques déjà disponibles en Reg M-C restent autorisés.",
+    structureTitle: "Structure & Classement",
+    structure: [
+      "Poule unique de 14 coachs (16 maximum), 7 semaines de Swiss Round : chaque coach joue 7 matchs, sans jamais revoir le même adversaire.",
+      "Points : victoire 2–0 = 3 · victoire 2–1 = 2 · défaite 1–2 = 1 · défaite 0–2 = 0.",
+      "Différentiel compté en Pokémon restants à la fin de chaque partie.",
+      "Tiebreakers : victoires → points → différentiel → confrontation directe → Strength of Schedule.",
+      "Bye (si un abandon rend le nombre de coachs impair) : compté comme victoire 2–1 (+4), au plus un par coach.",
+    ],
+    draftTitle: "Draft, Free Agency & Échanges",
+    draft: [
+      "Un seul draft commun en format snake (ordre aléatoire) : chaque Pokémon ne peut être drafté qu'une seule fois par toute la ligue.",
+      "10 Pokémon par coach dans un budget de 100 points, sans restriction de tier — à condition d'être légal en Reg M-C.",
+      "Free Agency : 6 mouvements (relâcher un Pokémon pour en recruter un non drafté) utilisables jusqu'à la fin de la Semaine 3, total de l'équipe ≤ 100 pts.",
+      "Échanges : 6 jusqu'à la fin de la Semaine 3, avec l'accord des deux coachs, chaque équipe reste ≤ 100 pts.",
+      "Période de grâce : 24 h juste après le draft, jusqu'à 6 mouvements gratuits (FA + échanges) non décomptés des quotas.",
+      "Le Méga Capitaine est exclu de toute Free Agency et de tout échange.",
+    ],
+    playoffsTitle: "Playoffs",
+    playoffs: [
+      "Les 8 premiers du classement à l'issue de la saison régulière se qualifient ; tous les matchs de playoffs sont en BO3.",
+      "Semaine 8 : quarts de finale (1v8 · 4v5 · 2v7 · 3v6). Semaine 9 : pause.",
+      "Samedi 20 février 2027 : demi-finales et finale le même jour, en présentiel (lieu communiqué par le staff).",
+      "Prize pool : 300 000 Ar pour le champion de la Saison 3. Participation : 20 000 Ar, entièrement remboursée en fin de ligue.",
+    ],
+    forfeitTitle: "Forfaits & Extensions",
+    forfeit: [
+      "Forfait : l'adversaire gagne 2–0 avec un différentiel de +4 (+8 en Semaine 7). Déclarer forfait en cours de match est interdit.",
+      "Prolongation : demandée avant la date limite (administrateur + adversaire), +3 jours standard, 7 jours au total maximum, aucune prolongation une fois les Playoffs commencés.",
+      "Non-respect : un seul coach absent à l'échéance → 0–2 pour lui ; les deux absents → 0–2 chacun, avec match décisif possible si la qualification est en jeu.",
+    ],
     linksTitle: "Liens utiles",
     officialSheet: "Google Sheet officiel (source de vérité)",
     disclaimerTitle: "Projet communautaire (Fan Project)",
@@ -130,6 +170,23 @@ export const fr = {
   footer: {
     disclaimer:
       "Fan project non lucratif — Pokémon © Nintendo / Game Freak / The Pokémon Company.",
-    dataSource: "Données synchronisées depuis le Google Sheet officiel.",
+    status: {
+      live: "Données en direct",
+      fallback: "Mode secours (fichier local)",
+      loading: "Vérification de la source…",
+      updatedAt: (t: string) => {
+        const d = new Date(t);
+        if (Number.isNaN(d.getTime())) return "";
+        return (
+          "MàJ " +
+          new Intl.DateTimeFormat("fr-FR", {
+            day: "2-digit",
+            month: "2-digit",
+            hour: "2-digit",
+            minute: "2-digit",
+          }).format(d)
+        );
+      },
+    },
   },
 } as const;

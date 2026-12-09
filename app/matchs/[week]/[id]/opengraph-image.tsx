@@ -31,12 +31,12 @@ export default async function MatchOgImage({
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px",
-          background: "linear-gradient(135deg, #0B1020 0%, #151B2E 75%, #40000A 100%)",
-          color: "#EFF0FF",
+          background: "linear-gradient(135deg, #10122E 0%, #14182B 75%, #4A1015 100%)",
+          color: "#E9EAFF",
           fontFamily: "sans-serif",
         }}
       >
-        <div style={{ fontSize: "24px", color: "#FFC933", fontWeight: 700 }}>
+        <div style={{ fontSize: "24px", color: "#B498E9", fontWeight: 700 }}>
           MDG DRAFT LEAGUE • SAISON 3 • SEMAINE {week}
         </div>
 
@@ -59,9 +59,9 @@ export default async function MatchOgImage({
             style={{
               padding: "16px 32px",
               borderRadius: "20px",
-              background: "#151B2E",
-              border: "2px solid #FFC933",
-              color: "#FFC933",
+              background: "#14182B",
+              border: "2px solid #B498E9",
+              color: "#B498E9",
               fontSize: "48px",
               fontWeight: 800,
             }}

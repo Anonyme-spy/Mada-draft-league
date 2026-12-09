@@ -15,8 +15,8 @@ export default function OgImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px",
-          background: "linear-gradient(135deg, #0B1020 0%, #151B2E 70%, #3E2E00 100%)",
-          color: "#EFF0FF",
+          background: "linear-gradient(135deg, #10122E 0%, #14182B 70%, #3B1678 100%)",
+          color: "#E9EAFF",
           fontFamily: "sans-serif",
         }}
       >
@@ -25,9 +25,9 @@ export default function OgImage() {
             style={{
               padding: "8px 20px",
               borderRadius: "9999px",
-              background: "rgba(255, 201, 51, 0.15)",
-              border: "2px solid #FFC933",
-              color: "#FFC933",
+              background: "rgba(103, 44, 199, 0.25)",
+              border: "2px solid #B498E9",
+              color: "#B498E9",
               fontSize: "22px",
               fontWeight: 700,
             }}
@@ -45,7 +45,7 @@ export default function OgImage() {
           </div>
         </div>
 
-        <div style={{ display: "flex", gap: "32px", fontSize: "24px", color: "#FFC933", fontWeight: 700 }}>
+        <div style={{ display: "flex", gap: "32px", fontSize: "24px", color: "#B498E9", fontWeight: 700 }}>
           <span>14 Coachs</span>
           <span>•</span>
           <span>7 Semaines</span>

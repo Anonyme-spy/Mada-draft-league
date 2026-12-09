@@ -1,5 +1,5 @@
 import { unstable_cache } from "next/cache";
-import { fetchGoogleSheetGrid } from "@/lib/sheet/google-api";
+import { fetchGoogleSheetGrid, fetchPublicXlsxGrid } from "@/lib/sheet/google-api";
 import { parseSheetGrid } from "@/lib/sheet/parser";
 import type { LeagueData } from "@/lib/sheet/schemas";
 import { loadXlsxFixture } from "@/lib/sheet/xlsx-fixture";
@@ -12,17 +12,19 @@ async function fetchAndParseLeagueData(): Promise<LeagueData> {
   const apiKey = process.env.GOOGLE_SHEETS_API_KEY?.trim();
   const sheetId = process.env.GOOGLE_SHEET_ID?.trim() || DEFAULT_SHEET_ID;
 
-  if (apiKey) {
-    try {
-      const grid = await fetchGoogleSheetGrid(sheetId, apiKey);
-      const parsed = parseSheetGrid(grid, "google-sheets");
-      lastGoodData = parsed;
-      return parsed;
-    } catch (error) {
-      console.error("[MDG DL] Live Google Sheet fetch/parse failed, falling back:", error);
-      if (lastGoodData) {
-        return lastGoodData;
-      }
+  try {
+    // Use the keyed API when a key is available, otherwise the keyless
+    // public export (works only if the sheet is shared with "anyone with the link").
+    const grid = apiKey
+      ? await fetchGoogleSheetGrid(sheetId, apiKey)
+      : await fetchPublicXlsxGrid(sheetId);
+    const parsed = parseSheetGrid(grid, "google-sheets");
+    lastGoodData = parsed;
+    return parsed;
+  } catch (error) {
+    console.error("[MDG DL] Live Google Sheet fetch/parse failed, falling back:", error);
+    if (lastGoodData) {
+      return lastGoodData;
     }
   }
 

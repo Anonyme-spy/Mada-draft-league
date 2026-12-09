@@ -12,6 +12,32 @@ const SHEET_ID =
   process.env.GOOGLE_SHEET_ID?.trim() ||
   "17-Q9kYxMa-xF2IPt7tyrMU-Bxg-Ua_yXSdg00nx4Vic";
 
+function RulesCard({
+  title,
+  items,
+  note,
+}: {
+  title: string;
+  items: readonly string[];
+  note?: string;
+}) {
+  return (
+    <section className="rounded-2xl border border-outline-subtle bg-surface-card p-5">
+      <h2 className="mb-3 font-display text-lg font-bold text-primary">{title}</h2>
+      <ul className="space-y-2.5 text-sm leading-relaxed text-on-surface-card">
+        {items.map((text) => (
+          <li key={text}>• {text}</li>
+        ))}
+      </ul>
+      {note && (
+        <p className="mt-4 rounded-xl border border-outline-subtle bg-surface-muted/70 p-3 text-xs leading-relaxed text-on-surface-muted">
+          {note}
+        </p>
+      )}
+    </section>
+  );
+}
+
 export default async function RulesPage() {
   const data = await getLeagueData();
 
@@ -48,7 +74,7 @@ export default async function RulesPage() {
             </div>
             <div className="flex justify-between py-2.5">
               <dt className="text-on-surface-muted">Mécanique spéciale</dt>
-              <dd className="font-semibold text-secondary">{data.league.mechanic}</dd>
+              <dd className="font-semibold text-on-background">{data.league.mechanic}</dd>
             </div>
             <div className="flex justify-between py-2.5">
               <dt className="text-on-surface-muted">Limite Free Agency</dt>
@@ -65,18 +91,15 @@ export default async function RulesPage() {
           </dl>
         </section>
 
-        <section className="rounded-2xl border border-outline-subtle bg-surface-card p-5">
-          <h2 className="mb-4 font-display text-lg font-bold text-primary">
-            {fr.rules.formatTitle}
-          </h2>
-          <ul className="space-y-2.5 text-sm leading-relaxed text-on-surface-card">
-            <li>• Format Best-of-One (BO1) joué sur Pokémon Showdown.</li>
-            <li>• Un Pokémon désigné <strong>Méga Capitaine (M)</strong> par équipe.</li>
-            <li>• Clauses standard : Species Clause, Sleep Clause, Evasion Clause, OHKO Clause, Moody Clause, Endless Battle Clause, Baton Pass Clause.</li>
-            <li>• Objets non disponibles en SV et Quick Claw / King&apos;s Rock / Razor Fang interdits.</li>
-            <li>• Les replays doivent être publiés dans le salon Discord dédié après chaque match.</li>
-          </ul>
-        </section>
+        <RulesCard title={fr.rules.combatTitle} items={fr.rules.combat} note={fr.rules.regNote} />
+
+        <RulesCard title={fr.rules.structureTitle} items={fr.rules.structure} />
+
+        <RulesCard title={fr.rules.draftTitle} items={fr.rules.draft} />
+
+        <RulesCard title={fr.rules.playoffsTitle} items={fr.rules.playoffs} />
+
+        <RulesCard title={fr.rules.forfeitTitle} items={fr.rules.forfeit} />
       </div>
 
       <section className="rounded-2xl border border-outline-subtle bg-surface-card p-5">

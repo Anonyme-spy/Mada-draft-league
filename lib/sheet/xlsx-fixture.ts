@@ -12,9 +12,7 @@ const DEFAULT_FIXTURE_PATH = path.join(
   "MDG_DL_Saison_3_-_Official.xlsx"
 );
 
-export function loadXlsxFixture(fixturePath = DEFAULT_FIXTURE_PATH): SheetGrid {
-  const buf = fs.readFileSync(fixturePath);
-  const workbook = XLSX.read(buf, { type: "buffer", cellDates: false });
+export function gridFromWorkbook(workbook: XLSX.WorkBook): SheetGrid {
   const grid: SheetGrid = {};
 
   for (const sheetName of workbook.SheetNames) {
@@ -42,4 +40,10 @@ export function loadXlsxFixture(fixturePath = DEFAULT_FIXTURE_PATH): SheetGrid {
   }
 
   return grid;
+}
+
+export function loadXlsxFixture(fixturePath = DEFAULT_FIXTURE_PATH): SheetGrid {
+  const buf = fs.readFileSync(fixturePath);
+  const workbook = XLSX.read(buf, { type: "buffer", cellDates: false });
+  return gridFromWorkbook(workbook);
 }

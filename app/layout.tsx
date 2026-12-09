@@ -29,6 +29,7 @@ export const metadata: Metadata = {
   },
   description:
     "Plateforme officielle de la MDG Draft League (Madagascar) : classement en direct, calendrier des matchs, effectifs des 14 coachs, statistiques Pokémon et Free Agency.",
+  icons: { icon: "/favicon.png" },
   openGraph: {
     title: "MDG Draft League — Saison 3",
     description:
@@ -41,7 +42,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0B1020",
+  themeColor: "#10122E",
 };
 
 export default function RootLayout({

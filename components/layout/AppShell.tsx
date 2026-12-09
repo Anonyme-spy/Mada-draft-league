@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
@@ -17,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { fr } from "@/lib/i18n/fr";
+import { DataSourceStatus } from "./DataSourceStatus";
 
 const DISCORD_URL =
   process.env.NEXT_PUBLIC_DISCORD_INVITE_URL || "https://discord.gg/mdg-draft-league";
@@ -37,20 +39,13 @@ const SECONDARY_NAV = [
 
 function MdgCrest() {
   return (
-    <svg
-      width="32"
-      height="32"
-      viewBox="0 0 32 32"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <rect width="32" height="32" rx="9" fill="#151B2E" stroke="#FFC933" strokeWidth="1.5" />
-      <path d="M6 16H26" stroke="#2A3044" strokeWidth="2.5" />
-      <path d="M8 16A8 8 0 0 1 24 16" fill="#E5334B" />
-      <path d="M8 16A8 8 0 0 0 24 16" fill="#22C55E" />
-      <circle cx="16" cy="16" r="3.5" fill="#0B1020" stroke="#FFC933" strokeWidth="2" />
-    </svg>
+    <Image
+      src="/logo.png"
+      alt="MDG Draft League Logo"
+      width={40}
+      height={40}
+      className="h-10 w-10 shrink-0 object-contain"
+    />
   );
 }
 
@@ -124,7 +119,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       <footer className="border-t border-outline-subtle bg-surface-muted/60 pb-24 pt-6 lg:pb-8">
         <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-4 text-xs text-on-surface-muted sm:flex-row sm:items-center sm:justify-between lg:px-6">
           <p>{fr.footer.disclaimer}</p>
-          <p>{fr.footer.dataSource}</p>
+          <DataSourceStatus />
         </div>
       </footer>
 

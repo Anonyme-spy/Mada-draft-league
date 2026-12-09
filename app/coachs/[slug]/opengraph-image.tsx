@@ -30,13 +30,13 @@ export default async function CoachOgImage({
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px",
-          background: "linear-gradient(135deg, #0B1020 0%, #151B2E 80%, #2A3044 100%)",
-          color: "#EFF0FF",
+          background: "linear-gradient(135deg, #10122E 0%, #14182B 80%, #1F2642 100%)",
+          color: "#E9EAFF",
           fontFamily: "sans-serif",
         }}
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ fontSize: "24px", color: "#FFC933", fontWeight: 700 }}>
+          <div style={{ fontSize: "24px", color: "#B498E9", fontWeight: 700 }}>
             MDG DRAFT LEAGUE • SAISON 3
           </div>
           {standing && (
@@ -44,8 +44,8 @@ export default async function CoachOgImage({
               style={{
                 padding: "8px 22px",
                 borderRadius: "9999px",
-                background: "#FFC933",
-                color: "#251A00",
+                background: "#672CC7",
+                color: "#FFFFFF",
                 fontSize: "24px",
                 fontWeight: 800,
               }}
@@ -65,11 +65,11 @@ export default async function CoachOgImage({
         </div>
 
         <div style={{ display: "flex", gap: "36px", fontSize: "26px" }}>
-          <span style={{ color: "#EFF0FF", fontWeight: 700 }}>
+          <span style={{ color: "#E9EAFF", fontWeight: 700 }}>
             Bilan : {standing ? `${standing.wins}V - ${standing.losses}D` : "0V - 0D"}
           </span>
           {mega && (
-            <span style={{ color: "#FFC933", fontWeight: 700 }}>
+            <span style={{ color: "#B498E9", fontWeight: 700 }}>
               Méga Capitaine : {mega.pokemon.displayName}
             </span>
           )}

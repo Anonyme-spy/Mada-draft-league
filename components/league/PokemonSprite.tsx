@@ -40,7 +40,7 @@ export function PokemonSprite({
         <svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none" aria-hidden="true">
           <circle cx="12" cy="12" r="9" stroke="#A5AAC3" strokeWidth="1.5" />
           <path d="M3 12H21" stroke="#A5AAC3" strokeWidth="1.5" />
-          <circle cx="12" cy="12" r="2.5" fill="#151B2E" stroke="#FFC933" strokeWidth="1.5" />
+          <circle cx="12" cy="12" r="2.5" fill="#14182B" stroke="#672CC7" strokeWidth="1.5" />
         </svg>
       </div>
     );

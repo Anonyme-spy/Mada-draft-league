@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, ExternalLink, Sparkles, Trophy } from "lucide-react";
+import { ArrowRight, ExternalLink, Trophy } from "lucide-react";
 import { MatchCard } from "@/components/league/MatchCard";
 import { StandingsTable } from "@/components/league/StandingsTable";
 import { CoachAvatar } from "@/components/league/CoachAvatar";
@@ -23,10 +23,6 @@ export default async function HomePage() {
       <section className="relative overflow-hidden rounded-2xl border border-outline-subtle bg-gradient-to-br from-surface-card via-surface-card to-primary-container/35 p-6 sm:p-8">
         <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-3">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/35 bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-              <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-              {fr.home.heroEyebrow}
-            </span>
             <h1 className="font-display text-3xl font-bold tracking-tight text-on-background sm:text-4xl">
               {fr.home.heroTitle}
             </h1>
@@ -78,7 +74,7 @@ export default async function HomePage() {
               <p className="text-[11px] font-semibold uppercase text-on-surface-muted">
                 {fr.home.quickStats.mechanic}
               </p>
-              <p className="truncate font-display text-sm font-bold text-secondary">
+              <p className="truncate font-display text-sm font-bold text-on-background">
                 {data.league.mechanic}
               </p>
             </div>

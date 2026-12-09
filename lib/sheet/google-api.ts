@@ -1,4 +1,9 @@
-import type { SheetCell, SheetGrid } from "@/lib/sheet/xlsx-fixture";
+import * as XLSX from "xlsx";
+import {
+  gridFromWorkbook,
+  type SheetCell,
+  type SheetGrid,
+} from "@/lib/sheet/xlsx-fixture";
 
 const CORE_TABS = [
   "Setup",
@@ -82,4 +87,30 @@ export async function fetchGoogleSheetGrid(
   }
 
   return grid;
+}
+
+/**
+ * Keyless live fetch for a publicly shared sheet ("anyone with the link").
+ * Downloads the whole workbook as xlsx and parses it like the local fixture.
+ */
+export async function fetchPublicXlsxGrid(sheetId: string): Promise<SheetGrid> {
+  const url = `https://docs.google.com/spreadsheets/d/${encodeURIComponent(
+    sheetId
+  )}/export?format=xlsx`;
+  const res = await fetch(url, {
+    next: { revalidate: 3600, tags: ["league-data"] },
+    signal: AbortSignal.timeout(45_000),
+  });
+  if (!res.ok) {
+    throw new Error(`Google Sheets public export failed (${res.status})`);
+  }
+  const buf = Buffer.from(await res.arrayBuffer());
+  // Private/unshared sheets answer with an HTML login page, not a zip.
+  if (buf.length < 4 || buf[0] !== 0x50 || buf[1] !== 0x4b) {
+    throw new Error(
+      "Google Sheets public export refused: the sheet is not shared publicly"
+    );
+  }
+  const workbook = XLSX.read(buf, { type: "buffer", cellDates: false });
+  return gridFromWorkbook(workbook);
 }
