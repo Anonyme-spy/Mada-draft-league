@@ -21,7 +21,7 @@ import { fr } from "@/lib/i18n/fr";
 import { DataSourceStatus } from "./DataSourceStatus";
 
 const DISCORD_URL =
-  process.env.NEXT_PUBLIC_DISCORD_INVITE_URL || "https://discord.gg/mdg-draft-league";
+  process.env.NEXT_PUBLIC_DISCORD_INVITE_URL || "https://discord.gg/A2dZq7fdz";
 
 const PRIMARY_NAV = [
   { href: "/", label: fr.nav.home, icon: Home },

@@ -7,7 +7,7 @@ import { fr } from "@/lib/i18n/fr";
 import { getLeagueData } from "@/lib/league/data";
 
 const DISCORD_URL =
-  process.env.NEXT_PUBLIC_DISCORD_INVITE_URL || "https://discord.gg/mdg-draft-league";
+  process.env.NEXT_PUBLIC_DISCORD_INVITE_URL || "https://discord.gg/A2dZq7fdz";
 
 export default async function HomePage() {
   const data = await getLeagueData();
