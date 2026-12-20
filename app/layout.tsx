@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk, Space_Mono } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
+import { getSessionUser, isAdminSessionUser } from "@/lib/auth/session";
 import "./globals.css";
 
 const spaceGrotesk = Space_Grotesk({
@@ -45,18 +46,23 @@ export const viewport: Viewport = {
   themeColor: "#10122E",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const user = await getSessionUser();
+  const initialIsAdmin = isAdminSessionUser(user);
+
   return (
     <html
       lang="fr"
       className={`${spaceGrotesk.variable} ${inter.variable} ${spaceMono.variable}`}
     >
       <body className="min-h-dvh bg-background text-on-background antialiased">
-        <AppShell>{children}</AppShell>
+        <AppShell initialUser={user} initialIsAdmin={initialIsAdmin}>
+          {children}
+        </AppShell>
       </body>
     </html>
   );

@@ -4,6 +4,7 @@ import { auth } from "@/lib/auth/server";
 import { sanitizeRedirectTo } from "@/lib/auth/redirect";
 import type { AuthActionResult } from "@/lib/actions/types";
 import { fr } from "@/lib/i18n/fr";
+import { getOrCreateProfile } from "@/lib/profiles/repository";
 
 export async function signInEmailAction(input: {
   email: string;
@@ -53,6 +54,24 @@ export async function signUpEmailAction(input: {
     if (result.error) {
       return { ok: false, error: fr.auth.errors.signupFailed };
     }
+
+    // Profile creation is best-effort: a DB failure must not block sign-up
+    // (the profile is also ensured on /compte).
+    try {
+      let userId: string | undefined = result.data?.user?.id;
+      let displayName = result.data?.user?.name ?? name;
+      if (!userId) {
+        const sessionData = (await auth.getSession()).data;
+        userId = sessionData?.user?.id;
+        displayName = sessionData?.user?.name ?? displayName;
+      }
+      if (userId) {
+        await getOrCreateProfile(userId, displayName);
+      }
+    } catch {
+      // Logged nowhere on purpose; sign-up already succeeded.
+    }
+
     return {
       ok: true,
       redirectTo: sanitizeRedirectTo(input.redirectTo, "/compte"),

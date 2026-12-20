@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { fr } from "@/lib/i18n/fr";
+import type { SessionUser } from "@/lib/auth/session";
 import { HeaderAuthControl } from "@/components/auth/HeaderAuthControl";
 import { DataSourceStatus } from "./DataSourceStatus";
 
@@ -52,7 +53,15 @@ function MdgCrest() {
   );
 }
 
-export function AppShell({ children }: { children: React.ReactNode }) {
+export function AppShell({
+  children,
+  initialUser,
+  initialIsAdmin,
+}: {
+  children: React.ReactNode;
+  initialUser: SessionUser | null;
+  initialIsAdmin: boolean;
+}) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
 
@@ -100,7 +109,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="hidden rounded-full border border-outline-subtle bg-surface-card px-2.5 py-1 text-xs font-semibold text-on-surface-card sm:inline-flex">
               {fr.brand.seasonLabel(3)}
             </span>
-            <HeaderAuthControl />
+            <HeaderAuthControl
+              initialUser={initialUser}
+              initialIsAdmin={initialIsAdmin}
+            />
             <a
               href={DISCORD_URL}
               target="_blank"

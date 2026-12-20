@@ -1,4 +1,5 @@
 import { auth } from "@/lib/auth/server";
+import { isAdminEmail } from "@/lib/admin/emails";
 
 export type SessionUser = {
   id: string;
@@ -6,6 +7,10 @@ export type SessionUser = {
   name: string;
   image: string | null;
 };
+
+export function isAdminSessionUser(user: SessionUser | null): boolean {
+  return isAdminEmail(user?.email, process.env.ADMIN_EMAILS);
+}
 
 export async function getSessionUser(): Promise<SessionUser | null> {
   try {

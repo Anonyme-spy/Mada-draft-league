@@ -3,15 +3,34 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { authClient } from "@/lib/auth/client";
+import type { SessionUser } from "@/lib/auth/session";
 import { fr } from "@/lib/i18n/fr";
 
-export function HeaderAuthControl() {
+export function HeaderAuthControl({
+  initialUser,
+  initialIsAdmin,
+}: {
+  initialUser: SessionUser | null;
+  initialIsAdmin: boolean;
+}) {
   const { data: session, isPending } = authClient.useSession();
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(initialIsAdmin);
+
+  const liveUser = session?.user ?? null;
+  const liveUserId = liveUser?.id ?? null;
+  // Before the live session resolves, show the server-rendered state so a
+  // reload never flickers to "connexion". Once resolved, trust the live
+  // session so a sign-out clears the connected state immediately.
+  const user = isPending ? initialUser : liveUser;
 
   useEffect(() => {
-    if (!session?.user) {
+    if (isPending) return;
+    if (!liveUserId) {
       setIsAdmin(false);
+      return;
+    }
+    if (initialUser?.id === liveUserId) {
+      setIsAdmin(initialIsAdmin);
       return;
     }
     let cancelled = false;
@@ -24,14 +43,12 @@ export function HeaderAuthControl() {
     return () => {
       cancelled = true;
     };
-  }, [session?.user]);
-
-  if (isPending) return null;
+  }, [isPending, liveUserId, initialUser?.id, initialIsAdmin]);
 
   const linkClass =
     "rounded-lg border border-outline-subtle bg-surface-card px-2.5 py-1.5 text-xs font-semibold text-on-surface-card transition-colors hover:border-primary/50 hover:text-primary";
 
-  if (!session?.user) {
+  if (!user) {
     return (
       <Link href="/connexion" className={linkClass}>
         {fr.auth.connexionTitle}
