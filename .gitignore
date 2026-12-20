@@ -9,3 +9,4 @@ npm-debug.log*
 tsconfig.tsbuildinfo
 .neon
 graphify-out/
+.vercel
