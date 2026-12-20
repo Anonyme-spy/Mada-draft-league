@@ -1,5 +1,5 @@
-import { revalidatePath, revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
+import { revalidateLeagueData } from "@/lib/league/revalidate";
 
 export async function POST(request: Request) {
   const secret = process.env.REVALIDATE_SECRET?.trim();
@@ -12,8 +12,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  revalidateTag("league-data");
-  revalidatePath("/", "layout");
+  revalidateLeagueData();
 
   return NextResponse.json({
     revalidated: true,

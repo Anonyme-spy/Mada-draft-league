@@ -13,11 +13,13 @@ import {
   LayoutGrid,
   Menu,
   Sparkles,
+  Target,
   Trophy,
   Users,
   X,
 } from "lucide-react";
 import { fr } from "@/lib/i18n/fr";
+import { HeaderAuthControl } from "@/components/auth/HeaderAuthControl";
 import { DataSourceStatus } from "./DataSourceStatus";
 
 const DISCORD_URL =
@@ -31,6 +33,7 @@ const PRIMARY_NAV = [
 ];
 
 const SECONDARY_NAV = [
+  { href: "/pronostics", label: fr.nav.predictions, icon: Target },
   { href: "/pokemon", label: fr.nav.pokemon, icon: Sparkles },
   { href: "/draft", label: fr.nav.draft, icon: LayoutGrid },
   { href: "/transactions", label: fr.nav.transactions, icon: ArrowLeftRight },
@@ -97,6 +100,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <span className="hidden rounded-full border border-outline-subtle bg-surface-card px-2.5 py-1 text-xs font-semibold text-on-surface-card sm:inline-flex">
               {fr.brand.seasonLabel(3)}
             </span>
+            <HeaderAuthControl />
             <a
               href={DISCORD_URL}
               target="_blank"
