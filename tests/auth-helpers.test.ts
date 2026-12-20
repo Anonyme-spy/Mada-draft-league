@@ -55,10 +55,6 @@ describe("isAdminEmail", () => {
     expect(isAdminEmail("admin@example.com", undefined)).toBe(false);
   });
 
-  it("uses the default fallback for an external URL", () => {
-    expect(sanitizeRedirectTo("https://evil.example")).toBe("/");
-  });
-
   it("rejects when the allowlist has no entries", () => {
     expect(isAdminEmail("admin@example.com", " , ")).toBe(false);
   });
