@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { authClient } from "@/lib/auth/client";
-import { sanitizeRedirectTo } from "@/lib/auth/redirect";
+import { buildDiscordCallbackUrl, getDiscordAuthErrorMessage } from "@/lib/auth/discord";
 import { fr } from "@/lib/i18n/fr";
 
 export function DiscordButton({
@@ -18,16 +18,12 @@ export function DiscordButton({
   function handleClick() {
     setError(null);
     startTransition(async () => {
-      const origin = window.location.origin;
-      let callbackURL = `${origin}/compte`;
-      if (mode === "signin" && redirectTo) {
-        const safe = sanitizeRedirectTo(redirectTo, "/compte");
-        if (safe !== "/compte") {
-          callbackURL = `${origin}/compte?redirectTo=${encodeURIComponent(safe)}`;
-        }
-      }
-
       try {
+        const callbackURL = buildDiscordCallbackUrl(
+          window.location.origin,
+          mode,
+          redirectTo
+        );
         const result =
           mode === "signin"
             ? await authClient.signIn.social({
@@ -40,18 +36,10 @@ export function DiscordButton({
               });
 
         if (result && "error" in result && result.error) {
-          setError(
-            mode === "link"
-              ? fr.auth.errors.discordAlreadyLinked
-              : fr.auth.errors.discordFailed
-          );
+          setError(getDiscordAuthErrorMessage(result.error, mode));
         }
-      } catch {
-        setError(
-          mode === "link"
-            ? fr.auth.errors.discordAlreadyLinked
-            : fr.auth.errors.discordFailed
-        );
+      } catch (error) {
+        setError(getDiscordAuthErrorMessage(error, mode));
       }
     });
   }

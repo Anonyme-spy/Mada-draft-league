@@ -39,6 +39,8 @@ export const fr = {
       invalidCredentials: "Email ou mot de passe incorrect.",
       signupFailed: "Impossible de créer le compte. Cet email est peut-être déjà utilisé.",
       discordFailed: "La connexion Discord a échoué. Réessayez.",
+      discordCancelled: "La connexion Discord a été annulée.",
+      discordLinkFailed: "Impossible de lier Discord. Vérifiez vos comptes liés et réessayez.",
       discordAlreadyLinked: "Ce compte Discord est déjà lié à un autre compte.",
       passwordTooShort: "Le mot de passe doit contenir au moins 8 caractères.",
       requiredFields: "Veuillez remplir tous les champs obligatoires.",
