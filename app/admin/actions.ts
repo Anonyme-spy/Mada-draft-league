@@ -1,8 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getSessionUser, type SessionUser } from "@/lib/auth/session";
-import { isAdminEmail } from "@/lib/admin/emails";
+import {
+  getSessionUser,
+  isAdminSessionUser,
+  type SessionUser,
+} from "@/lib/auth/session";
 import { getLeagueData } from "@/lib/league/data";
 import { revalidateLeagueData } from "@/lib/league/revalidate";
 import { parseAntananarivoDateTime } from "@/lib/time/antananarivo";
@@ -20,8 +23,7 @@ import { fr } from "@/lib/i18n/fr";
 
 async function requireAdmin(): Promise<SessionUser | null> {
   const user = await getSessionUser();
-  if (!user) return null;
-  if (!isAdminEmail(user.email, process.env.ADMIN_EMAILS)) return null;
+  if (!user || !isAdminSessionUser(user)) return null;
   return user;
 }
 

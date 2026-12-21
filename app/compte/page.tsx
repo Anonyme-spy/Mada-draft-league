@@ -44,11 +44,13 @@ export default async function ComptePage({
     }
   }
 
+  const defaultDisplayName =
+    (user.name || user.email || fr.account.defaultDisplayName)
+      .trim()
+      .slice(0, 40) || fr.account.defaultDisplayName;
+
   const [profile, discordAccountId, links, data] = await Promise.all([
-    getOrCreateProfile(
-      user.id,
-      user.name || user.email || "Utilisateur"
-    ),
+    getOrCreateProfile(user.id, defaultDisplayName),
     getLinkedDiscordAccountId(),
     listCoachLinksForUser(user.id),
     getLeagueData(),
@@ -60,6 +62,10 @@ export default async function ComptePage({
   const rejected = links.find((l) => l.status === "rejected");
 
   const approvedCoach = approved ? coachMap.get(approved.coachId) ?? { id: approved.coachId, name: `Coach #${approved.coachId}`, teamName: "" } : undefined;
+  const favoriteCoach =
+    profile.favoriteCoachId === null
+      ? undefined
+      : coachMap.get(profile.favoriteCoachId);
 
   return (
     <div className="space-y-6">
@@ -82,11 +88,11 @@ export default async function ComptePage({
             {profile.displayName}
           </h2>
           <p className="mt-1 text-sm text-on-surface-muted">
-            Personnalisez votre profil public MDG Draft League.
+            {fr.account.profileHint}
           </p>
         </div>
 
-        <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(14rem,0.8fr)_minmax(0,1.2fr)]">
+        <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(12rem,0.6fr)_minmax(0,1.4fr)]">
           <div className="flex items-start gap-4 rounded-xl border border-outline-subtle bg-surface-elevated/60 p-4 lg:flex-col lg:items-center lg:justify-center lg:text-center">
             {user.image ? (
               // eslint-disable-next-line @next/next/no-img-element
@@ -108,8 +114,28 @@ export default async function ComptePage({
                 {user.email}
               </p>
               <p className="mt-1 text-xs text-on-surface-muted">
-                Le nom affiché et la bio sont modifiables.
+                {fr.account.editHint}
               </p>
+              {profile.bio && (
+                <p className="mt-2 whitespace-pre-line text-sm text-on-surface-card">
+                  {profile.bio}
+                </p>
+              )}
+              {(favoriteCoach || profile.favoritePokemon) && (
+                <div className="mt-3 flex flex-wrap gap-1.5 lg:justify-center">
+                  {favoriteCoach && (
+                    <span className="inline-flex rounded-full border border-outline-subtle bg-surface-card px-2.5 py-0.5 text-xs font-semibold text-on-surface-card">
+                      {fr.account.favoriteCoachBadge} : {favoriteCoach.name}
+                    </span>
+                  )}
+                  {profile.favoritePokemon && (
+                    <span className="inline-flex rounded-full border border-outline-subtle bg-surface-card px-2.5 py-0.5 text-xs font-semibold text-on-surface-card">
+                      {fr.account.favoritePokemonBadge} :{" "}
+                      {profile.favoritePokemon}
+                    </span>
+                  )}
+                </div>
+              )}
               {approvedCoach && (
                 <span className="mt-3 inline-flex rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-bold text-primary">
                   {fr.account.coachStatusApproved}
@@ -122,6 +148,13 @@ export default async function ComptePage({
             <ProfileForm
               initialDisplayName={profile.displayName}
               initialBio={profile.bio ?? ""}
+              initialFavoritePokemon={profile.favoritePokemon ?? ""}
+              initialFavoriteCoachId={profile.favoriteCoachId}
+              coaches={data.coaches.map((c) => ({
+                id: c.id,
+                name: c.name,
+                teamName: c.teamName,
+              }))}
             />
           </div>
         </div>

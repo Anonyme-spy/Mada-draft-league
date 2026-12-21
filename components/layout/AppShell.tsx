@@ -90,7 +90,7 @@ export function AppShell({
           </Link>
 
           {/* Desktop Nav */}
-          <nav aria-label="Navigation principale" className="hidden items-center gap-1 lg:flex">
+          <nav aria-label={fr.nav.mainNavLabel} className="hidden items-center gap-1 lg:flex">
             {[...PRIMARY_NAV, ...secondaryNav].map((item) => {
               const active = isActive(item.href);
               return (
@@ -155,12 +155,12 @@ export function AppShell({
           >
             <div className="mb-4 flex items-center justify-between">
               <span className="font-display text-base font-bold text-on-surface">
-                Explorer la ligue
+                {fr.nav.exploreLigue}
               </span>
               <button
                 type="button"
                 onClick={() => setMoreOpen(false)}
-                aria-label="Fermer le menu"
+                aria-label={fr.nav.closeMenu}
                 className="rounded-lg bg-surface-elevated p-2 text-on-surface-muted hover:text-on-surface"
               >
                 <X className="h-4 w-4" />
@@ -193,7 +193,7 @@ export function AppShell({
 
       {/* Mobile Bottom Tab Bar */}
       <nav
-        aria-label="Navigation mobile"
+        aria-label={fr.nav.mobileNavLabel}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-subtle bg-surface-card/95 backdrop-blur-md lg:hidden"
       >
         <div className="grid h-16 grid-cols-5">

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import pg from "pg";
@@ -15,15 +15,20 @@ if (!connectionString) {
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
-const migrationPath = join(__dirname, "../migrations/001_phase2.sql");
+const migrationsDir = join(__dirname, "../migrations");
+const migrationFiles = readdirSync(migrationsDir)
+  .filter((file) => file.endsWith(".sql"))
+  .sort();
 
 const client = new Client({ connectionString });
 
 try {
-  const sql = readFileSync(migrationPath, "utf-8");
   await client.connect();
-  await client.query(sql);
-  console.log("Migration 001_phase2.sql applied successfully.");
+  for (const file of migrationFiles) {
+    const sql = readFileSync(join(migrationsDir, file), "utf-8");
+    await client.query(sql);
+    console.log(`Migration ${file} applied successfully.`);
+  }
 } catch (error) {
   console.error("Migration failed:", error instanceof Error ? error.message : error);
   process.exitCode = 1;

@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { getSessionUser } from "@/lib/auth/session";
-import { isAdminEmail } from "@/lib/admin/emails";
+import { getSessionUser, isAdminSessionUser } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
   const user = await getSessionUser();
-  return NextResponse.json({
-    isAdmin: isAdminEmail(user?.email, process.env.ADMIN_EMAILS),
-  });
+  return NextResponse.json(
+    { isAdmin: isAdminSessionUser(user) },
+    { headers: { "Cache-Control": "no-store" } }
+  );
 }

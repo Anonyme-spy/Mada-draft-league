@@ -4,8 +4,34 @@ export type UserProfile = {
   userId: string;
   displayName: string;
   bio: string | null;
+  favoritePokemon: string | null;
+  favoriteCoachId: number | null;
   updatedAt: Date;
 };
+
+const PROFILE_COLUMNS = `
+  user_id as "userId",
+  display_name as "displayName",
+  bio,
+  favorite_pokemon as "favoritePokemon",
+  favorite_coach_id as "favoriteCoachId",
+  updated_at as "updatedAt"
+`;
+
+type ProfileRow = Omit<UserProfile, "favoriteCoachId"> & {
+  favoriteCoachId: number | string | null;
+};
+
+function mapProfile(row: ProfileRow | undefined): UserProfile {
+  if (!row) {
+    throw new Error("Profile row was not returned.");
+  }
+  return {
+    ...row,
+    favoriteCoachId:
+      row.favoriteCoachId === null ? null : Number(row.favoriteCoachId),
+  };
+}
 
 export async function getOrCreateProfile(
   userId: string,
@@ -18,35 +44,36 @@ export async function getOrCreateProfile(
      ON CONFLICT (user_id) DO NOTHING`,
     [userId, defaultDisplayName]
   );
-  const result = await db.query<UserProfile>(
-    `SELECT user_id as "userId", display_name as "displayName", bio, updated_at as "updatedAt"
+  const result = await db.query<ProfileRow>(
+    `SELECT ${PROFILE_COLUMNS}
      FROM user_profiles
      WHERE user_id = $1`,
     [userId]
   );
-  return result.rows[0];
+  return mapProfile(result.rows[0]);
 }
 
 export async function updateProfile(
   userId: string,
   displayName: string,
-  bio: string | null
+  bio: string | null,
+  favoritePokemon: string | null,
+  favoriteCoachId: number | null
 ): Promise<UserProfile> {
   const db = getDb();
-  await db.query(
-    `INSERT INTO user_profiles (user_id, display_name, bio, updated_at)
-     VALUES ($1, $2, $3, now())
+  const result = await db.query<ProfileRow>(
+    `INSERT INTO user_profiles (
+       user_id, display_name, bio, favorite_pokemon, favorite_coach_id, updated_at
+     )
+     VALUES ($1, $2, $3, $4, $5, now())
      ON CONFLICT (user_id) DO UPDATE SET
        display_name = EXCLUDED.display_name,
        bio = EXCLUDED.bio,
-       updated_at = now()`,
-    [userId, displayName, bio]
+       favorite_pokemon = EXCLUDED.favorite_pokemon,
+       favorite_coach_id = EXCLUDED.favorite_coach_id,
+       updated_at = now()
+     RETURNING ${PROFILE_COLUMNS}`,
+    [userId, displayName, bio, favoritePokemon, favoriteCoachId]
   );
-  const result = await db.query<UserProfile>(
-    `SELECT user_id as "userId", display_name as "displayName", bio, updated_at as "updatedAt"
-     FROM user_profiles
-     WHERE user_id = $1`,
-    [userId]
-  );
-  return result.rows[0];
+  return mapProfile(result.rows[0]);
 }

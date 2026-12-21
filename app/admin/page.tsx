@@ -1,10 +1,9 @@
 import type { Metadata } from "next";
-import { redirect } from "next/navigation";
+import { forbidden, redirect } from "next/navigation";
 import { CoachLinkActionButtons } from "@/components/admin/CoachLinkActionButtons";
 import { KickoffEditor } from "@/components/admin/KickoffEditor";
 import { RefreshDataButton } from "@/components/admin/RefreshDataButton";
-import { getSessionUser } from "@/lib/auth/session";
-import { isAdminEmail } from "@/lib/admin/emails";
+import { getSessionUser, isAdminSessionUser } from "@/lib/auth/session";
 import { getLeagueData } from "@/lib/league/data";
 import { listKickoffs } from "@/lib/predictions/repository";
 import { listCoachLinksForAdmin } from "@/lib/coach-links/repository";
@@ -27,19 +26,8 @@ export default async function AdminPage() {
     redirect("/connexion?redirectTo=/admin");
   }
 
-  if (!isAdminEmail(user.email, process.env.ADMIN_EMAILS)) {
-    return (
-      <div className="mx-auto max-w-xl py-10">
-        <div className="rounded-2xl border border-error/40 bg-error-container p-6 text-center">
-          <h1 className="font-display text-xl font-bold text-on-error-container">
-            {fr.admin.title}
-          </h1>
-          <p className="mt-2 text-sm text-on-error-container">
-            {fr.admin.accessDenied}
-          </p>
-        </div>
-      </div>
-    );
+  if (!isAdminSessionUser(user)) {
+    forbidden();
   }
 
   const [data, kickoffs, links] = await Promise.all([

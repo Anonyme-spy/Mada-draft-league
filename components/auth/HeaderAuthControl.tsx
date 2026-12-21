@@ -14,7 +14,9 @@ export function HeaderAuthControl({
   initialIsAdmin: boolean;
 }) {
   const { data: session, isPending } = authClient.useSession();
-  const [isAdmin, setIsAdmin] = useState(initialIsAdmin);
+  const [isAdmin, setIsAdmin] = useState(
+    initialUser ? initialIsAdmin : false
+  );
 
   const liveUser = session?.user ?? null;
   const liveUserId = liveUser?.id ?? null;
@@ -33,8 +35,10 @@ export function HeaderAuthControl({
       setIsAdmin(initialIsAdmin);
       return;
     }
+    // Never keep a previous user's admin state while the new session loads.
+    setIsAdmin(false);
     let cancelled = false;
-    fetch("/api/me")
+    fetch("/api/me", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (!cancelled) setIsAdmin(Boolean(data?.isAdmin));

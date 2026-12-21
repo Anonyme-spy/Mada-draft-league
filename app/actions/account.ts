@@ -11,13 +11,16 @@ import { fr } from "@/lib/i18n/fr";
 export async function updateProfileAction(input: {
   displayName: string;
   bio: string;
+  favoritePokemon?: string;
+  favoriteCoachId?: number | null;
 }): Promise<ActionResult> {
   const user = await getSessionUser();
   if (!user) {
     return { ok: false, error: fr.account.errors.unauthorized };
   }
 
-  const displayName = input.displayName?.trim() ?? "";
+  const displayName =
+    typeof input?.displayName === "string" ? input.displayName.trim() : "";
   if (displayName.length < 1) {
     return { ok: false, error: fr.account.errors.displayNameRequired };
   }
@@ -25,15 +28,58 @@ export async function updateProfileAction(input: {
     return { ok: false, error: fr.account.errors.displayNameTooLong };
   }
 
-  const rawBio = input.bio?.trim() ?? "";
+  const rawBio = typeof input?.bio === "string" ? input.bio.trim() : "";
   if (rawBio.length > 200) {
     return { ok: false, error: fr.account.errors.bioTooLong };
   }
   const bio = rawBio === "" ? null : rawBio;
 
+  const rawFavoritePokemon =
+    typeof input?.favoritePokemon === "string"
+      ? input.favoritePokemon.trim()
+      : "";
+  if (rawFavoritePokemon.length > 60) {
+    return {
+      ok: false,
+      error: fr.account.errors.favoritePokemonTooLong,
+    };
+  }
+  const favoritePokemon =
+    rawFavoritePokemon === "" ? null : rawFavoritePokemon;
+
+  const rawFavoriteCoachId = input?.favoriteCoachId;
+  let favoriteCoachId: number | null = null;
+
   try {
-    await updateProfile(user.id, displayName, bio);
+    if (rawFavoriteCoachId !== null && rawFavoriteCoachId !== undefined) {
+      if (
+        !Number.isInteger(rawFavoriteCoachId) ||
+        rawFavoriteCoachId <= 0
+      ) {
+        return {
+          ok: false,
+          error: fr.account.errors.favoriteCoachInvalid,
+        };
+      }
+      const data = await getLeagueData();
+      if (!data.coaches.some((coach) => coach.id === rawFavoriteCoachId)) {
+        return {
+          ok: false,
+          error: fr.account.errors.favoriteCoachInvalid,
+        };
+      }
+      favoriteCoachId = rawFavoriteCoachId;
+    }
+
+    await updateProfile(
+      user.id,
+      displayName,
+      bio,
+      favoritePokemon,
+      favoriteCoachId
+    );
     revalidatePath("/compte");
+    revalidatePath("/admin");
     return { ok: true };
   } catch (error) {
     console.error("updateProfileAction error:", error);
