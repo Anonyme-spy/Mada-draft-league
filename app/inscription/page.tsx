@@ -52,7 +52,7 @@ export default async function InscriptionPage({
           <span className="h-px flex-1 bg-outline-subtle" />
         </div>
 
-        <DiscordButton mode="signin" redirectTo={redirectTo} />
+        <DiscordButton mode="signin" redirectTo="/compte" />
 
         <p className="mt-6 text-center text-sm text-on-surface-muted">
           {fr.auth.hasAccount}{" "}

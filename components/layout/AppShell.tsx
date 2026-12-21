@@ -16,6 +16,7 @@ import {
   Target,
   Trophy,
   Users,
+  UserRound,
   X,
 } from "lucide-react";
 import { fr } from "@/lib/i18n/fr";
@@ -64,6 +65,9 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+  const secondaryNav = initialUser
+    ? [...SECONDARY_NAV, { href: "/compte", label: fr.auth.account, icon: UserRound }]
+    : SECONDARY_NAV;
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
@@ -87,7 +91,7 @@ export function AppShell({
 
           {/* Desktop Nav */}
           <nav aria-label="Navigation principale" className="hidden items-center gap-1 lg:flex">
-            {[...PRIMARY_NAV, ...SECONDARY_NAV].map((item) => {
+            {[...PRIMARY_NAV, ...secondaryNav].map((item) => {
               const active = isActive(item.href);
               return (
                 <Link
@@ -163,7 +167,7 @@ export function AppShell({
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
-              {SECONDARY_NAV.map((item) => {
+              {secondaryNav.map((item) => {
                 const Icon = item.icon;
                 const active = isActive(item.href);
                 return (

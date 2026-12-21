@@ -73,44 +73,57 @@ export default async function ComptePage({
       </div>
 
       {/* Profil */}
-      <section className="rounded-2xl border border-outline-subtle bg-surface-card p-6">
-        <h2 className="font-display text-lg font-bold text-on-background">
-          {fr.account.profileTitle}
-        </h2>
-
-        <div className="mt-4 flex items-center gap-4">
-          {user.image ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={user.image}
-              alt={profile.displayName}
-              className="h-16 w-16 rounded-full border border-outline-subtle object-cover"
-            />
-          ) : (
-            <div
-              aria-hidden="true"
-              className="flex h-16 w-16 items-center justify-center rounded-full border border-primary/40 bg-primary/15 font-display text-lg font-bold text-primary"
-            >
-              {getInitials(profile.displayName)}
-            </div>
-          )}
-          <div>
-            <p className="font-display text-base font-bold text-on-background">
-              {profile.displayName}
-            </p>
-            {approvedCoach && (
-              <span className="mt-1 inline-flex rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-bold text-primary">
-                {fr.account.coachStatusApproved}
-              </span>
-            )}
-          </div>
+      <section className="overflow-hidden rounded-2xl border border-outline-subtle bg-surface-card">
+        <div className="border-b border-outline-subtle bg-surface-muted/60 px-5 py-4 sm:px-6">
+          <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
+            {fr.account.profileTitle}
+          </p>
+          <h2 className="mt-1 font-display text-xl font-bold text-on-background">
+            {profile.displayName}
+          </h2>
+          <p className="mt-1 text-sm text-on-surface-muted">
+            Personnalisez votre profil public MDG Draft League.
+          </p>
         </div>
 
-        <div className="mt-5">
-          <ProfileForm
-            initialDisplayName={profile.displayName}
-            initialBio={profile.bio ?? ""}
-          />
+        <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(14rem,0.8fr)_minmax(0,1.2fr)]">
+          <div className="flex items-start gap-4 rounded-xl border border-outline-subtle bg-surface-elevated/60 p-4 lg:flex-col lg:items-center lg:justify-center lg:text-center">
+            {user.image ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={user.image}
+                alt={profile.displayName}
+                className="h-20 w-20 shrink-0 rounded-full border border-outline-subtle object-cover"
+              />
+            ) : (
+              <div
+                aria-hidden="true"
+                className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/15 font-display text-xl font-bold text-primary"
+              >
+                {getInitials(profile.displayName)}
+              </div>
+            )}
+            <div>
+              <p className="text-sm font-semibold text-on-surface-card">
+                {user.email}
+              </p>
+              <p className="mt-1 text-xs text-on-surface-muted">
+                Le nom affiché et la bio sont modifiables.
+              </p>
+              {approvedCoach && (
+                <span className="mt-3 inline-flex rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-bold text-primary">
+                  {fr.account.coachStatusApproved}
+                </span>
+              )}
+            </div>
+          </div>
+
+          <div className="min-w-0">
+            <ProfileForm
+              initialDisplayName={profile.displayName}
+              initialBio={profile.bio ?? ""}
+            />
+          </div>
         </div>
       </section>
 

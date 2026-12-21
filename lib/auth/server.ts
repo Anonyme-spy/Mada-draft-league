@@ -1,8 +1,12 @@
 import { createNeonAuth } from "@neon/auth/next/server";
+import { getNeonAuthConfig } from "@/lib/auth/config";
+
+const config = getNeonAuthConfig();
 
 export const auth = createNeonAuth({
-  baseUrl: process.env.NEON_AUTH_BASE_URL!,
+  baseUrl: config.baseUrl,
   cookies: {
-    secret: process.env.NEON_AUTH_COOKIE_SECRET!,
+    secret: config.cookieSecret,
+    sameSite: config.sameSite,
   },
 });
