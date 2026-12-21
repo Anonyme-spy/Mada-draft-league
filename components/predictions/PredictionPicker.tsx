@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { Check } from "lucide-react";
 import { savePredictionAction } from "@/app/pronostics/actions";
 
 export function PredictionPicker({
@@ -49,13 +50,15 @@ export function PredictionPicker({
               disabled={isPending}
               onClick={() => pick(coach.id)}
               aria-pressed={active}
-              className={`rounded-xl border px-3 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
+              aria-busy={isPending}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                 active
-                  ? "border-primary bg-primary/20 text-primary"
-                  : "border-outline-subtle bg-surface-elevated text-on-surface-card hover:border-primary/50"
+                  ? "border-on-primary-container/60 bg-primary/25 text-on-primary-container"
+                  : "border-outline-subtle bg-surface-elevated text-on-surface-card hover:border-on-primary-container/45 hover:text-on-background"
               }`}
             >
-              {coach.name}
+              {active && <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+              <span className="truncate">{coach.name}</span>
             </button>
           );
         })}

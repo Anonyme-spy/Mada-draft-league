@@ -50,9 +50,16 @@ export function DiscordButton({
         type="button"
         onClick={handleClick}
         disabled={isPending}
-        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-outline bg-surface-elevated px-4 py-2.5 text-sm font-bold text-on-background transition-colors hover:border-primary/50 hover:bg-surface-card disabled:cursor-not-allowed disabled:opacity-60"
+        aria-busy={isPending}
+        className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-outline bg-surface-elevated px-4 py-2.5 text-sm font-bold text-on-background transition-colors hover:border-on-primary-container/60 hover:bg-surface-card hover:text-on-primary-container disabled:cursor-not-allowed disabled:opacity-60"
       >
-        <span>{mode === "signin" ? fr.auth.discordButton : fr.auth.discordLink}</span>
+        <span>
+          {isPending
+            ? fr.auth.loading
+            : mode === "signin"
+              ? fr.auth.discordButton
+              : fr.auth.discordLink}
+        </span>
       </button>
       {error && (
         <p

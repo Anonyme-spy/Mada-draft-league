@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { Check, X } from "lucide-react";
 import {
   approveCoachLinkAction,
   rejectCoachLinkAction,
@@ -40,37 +41,42 @@ export function CoachLinkActionButtons({
   }
 
   return (
-    <div className="space-y-1.5">
-      <div className="flex flex-wrap gap-2">
+    <div className="shrink-0 space-y-1.5 sm:text-right">
+      <div className="flex flex-wrap gap-2 sm:justify-end">
         {mode === "pending" ? (
           <>
             <button
               type="button"
               disabled={isPending}
+              aria-busy={isPending}
               onClick={() =>
                 run(approveCoachLinkAction, fr.admin.linkApproved)
               }
-              className="rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-on-primary transition-transform hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-1.5 text-xs font-bold text-on-primary transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {fr.admin.approve}
+              <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{fr.admin.approve}</span>
             </button>
             <button
               type="button"
               disabled={isPending}
               onClick={() => run(rejectCoachLinkAction, fr.admin.linkRejected)}
-              className="rounded-lg border border-outline-subtle bg-surface-elevated px-3 py-1.5 text-xs font-semibold text-on-surface-card transition-colors hover:border-error/50 hover:text-on-error-container disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-outline-subtle bg-surface-elevated px-3 py-1.5 text-xs font-semibold text-on-surface-card transition-colors hover:border-error/50 hover:text-on-error-container disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {fr.admin.reject}
+              <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>{fr.admin.reject}</span>
             </button>
           </>
         ) : (
           <button
             type="button"
             disabled={isPending}
+            aria-busy={isPending}
             onClick={() => run(revokeCoachLinkAction, fr.admin.linkRevoked)}
-            className="rounded-lg border border-outline-subtle bg-surface-elevated px-3 py-1.5 text-xs font-semibold text-on-surface-card transition-colors hover:border-error/50 hover:text-on-error-container disabled:cursor-not-allowed disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-outline-subtle bg-surface-elevated px-3 py-1.5 text-xs font-semibold text-on-surface-card transition-colors hover:border-error/50 hover:text-on-error-container disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {fr.admin.revoke}
+            <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            <span>{fr.admin.revoke}</span>
           </button>
         )}
       </div>

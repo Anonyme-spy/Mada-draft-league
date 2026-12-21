@@ -54,11 +54,31 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
+    caret-color: #B498E9;
+  }
+
+  ::selection {
+    background-color: rgba(180, 152, 233, 0.28);
+    color: #E9EAFF;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid #B498E9;
+    outline-offset: 2px;
   }
 }
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+.surface-card-header {
+  border-bottom: 1px solid var(--color-outline-subtle);
+  background-color: rgba(16, 18, 46, 0.4);
 }
 
 .card-interactive {

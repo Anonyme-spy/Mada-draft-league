@@ -39,7 +39,7 @@ export function EmailAuthForm({
   }
 
   const inputClass =
-    "w-full rounded-xl border border-outline-subtle bg-surface-elevated px-3.5 py-2.5 text-sm text-on-background placeholder:text-on-surface-muted/60 focus:border-primary focus:outline-none";
+    "w-full rounded-xl border border-outline-subtle bg-surface-elevated px-3.5 py-2.5 text-sm text-on-background placeholder:text-on-surface-muted/60 transition-colors focus:border-on-primary-container/70 focus:outline-none focus:ring-2 focus:ring-on-primary-container/20";
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
@@ -109,10 +109,11 @@ export function EmailAuthForm({
       <button
         type="submit"
         disabled={isPending}
-        className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary transition-transform hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+        aria-busy={isPending}
+        className="w-full rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isPending
-          ? "..."
+          ? fr.auth.loading
           : mode === "signin"
             ? fr.auth.signIn
             : fr.auth.signUp}

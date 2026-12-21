@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Check } from "lucide-react";
 import { CoachAvatar } from "@/components/league/CoachAvatar";
 import { PredictionPicker } from "@/components/predictions/PredictionPicker";
 import { getSessionUser } from "@/lib/auth/session";
@@ -30,7 +31,7 @@ function stateBadgeClass(state: "open" | "locked" | "played"): string {
   if (state === "locked") {
     return "border-outline-subtle bg-surface-elevated text-on-surface-muted";
   }
-  return "border-primary/40 bg-primary/15 text-primary";
+  return "border-on-primary-container/35 bg-primary-container/50 text-on-primary-container";
 }
 
 export default async function PronosticsPage() {
@@ -58,17 +59,57 @@ export default async function PronosticsPage() {
     (a, b) => a - b
   );
   const now = new Date();
+  let openCount = 0;
+  let playedCount = 0;
+  let totalPickCount = 0;
+  for (const match of validMatches) {
+    const state = getPredictionState(match, kickoffs.get(match.id) ?? null, now);
+    if (state === "open") openCount += 1;
+    if (state === "played") playedCount += 1;
+    totalPickCount += (predictionsByMatch.get(match.id) ?? []).length;
+  }
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold text-on-background sm:text-3xl">
-          {fr.predictions.title}
-        </h1>
-        <p className="mt-1 text-sm text-on-surface-muted">
-          {fr.predictions.subtitle}
-        </p>
+      <div className="flex flex-col gap-4 border-b border-outline-subtle pb-5 lg:flex-row lg:items-end lg:justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-on-background sm:text-3xl">
+            {fr.predictions.title}
+          </h1>
+          <p className="mt-1 text-sm text-on-surface-muted">
+            {fr.predictions.subtitle}
+          </p>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success-container px-3 py-1 tabular-nums text-on-success-container">
+            {fr.predictions.openCount(openCount)}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-on-primary-container/35 bg-primary-container/50 px-3 py-1 tabular-nums text-on-primary-container">
+            {fr.predictions.playedCount(playedCount)}
+          </span>
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-outline-subtle bg-surface-card px-3 py-1 tabular-nums text-on-surface-card">
+            {fr.predictions.pickCount(totalPickCount)}
+          </span>
+        </div>
       </div>
+
+      {weeks.length > 1 && (
+        <nav
+          aria-label={fr.predictions.weekNavLabel}
+          className="flex flex-wrap items-center gap-2"
+        >
+          {weeks.map((week) => (
+            <a
+              key={week}
+              href={`#week-${week}`}
+              className="rounded-full border border-outline-subtle bg-surface-card px-3 py-1 text-xs font-semibold tabular-nums text-on-surface-card transition-colors hover:border-on-primary-container/50 hover:text-on-primary-container"
+            >
+              {fr.matches.weekTab(week)}
+            </a>
+          ))}
+        </nav>
+      )}
 
       {weeks.length === 0 && (
         <p className="text-sm text-on-surface-muted">
@@ -79,7 +120,11 @@ export default async function PronosticsPage() {
       {weeks.map((week) => {
         const weekMatches = validMatches.filter((m) => m.week === week);
         return (
-          <section key={week} className="space-y-3">
+          <section
+            key={week}
+            id={`week-${week}`}
+            className="scroll-mt-20 space-y-3"
+          >
             <h2 className="font-display text-lg font-bold text-on-background">
               {fr.predictions.weekN(week)}
             </h2>
@@ -106,13 +151,13 @@ export default async function PronosticsPage() {
                     key={match.id}
                     className="rounded-2xl border border-outline-subtle bg-surface-card p-4"
                   >
-                    <div className="flex items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span
                         className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${stateBadgeClass(state)}`}
                       >
                         {stateLabel}
                       </span>
-                      <span className="text-xs text-on-surface-muted">
+                      <span className="text-xs tabular-nums text-on-surface-muted">
                         {kickoff
                           ? `${formatAntananarivoDisplay(kickoff)} · ${fr.predictions.timezone}`
                           : fr.predictions.noKickoff}
@@ -149,7 +194,7 @@ export default async function PronosticsPage() {
 
                     {state === "played" && (
                       <div className="mt-4 space-y-2 border-t border-outline-subtle pt-3 text-sm">
-                        <p className="font-display text-base font-bold text-on-background">
+                        <p className="font-mono text-base font-bold tabular-nums text-on-background">
                           {match.scoreA ?? "-"} - {match.scoreB ?? "-"}
                         </p>
                         {(() => {
@@ -170,7 +215,8 @@ export default async function PronosticsPage() {
                           }
                           if (
                             !winner ||
-                            summary.winnerPercent === null
+                            summary.winnerPercent === null ||
+                            !Number.isFinite(summary.winnerPercent)
                           ) {
                             return (
                               <p className="text-on-surface-muted">
@@ -178,31 +224,56 @@ export default async function PronosticsPage() {
                               </p>
                             );
                           }
+                          const barWidth = Math.max(
+                            0,
+                            Math.min(100, Math.round(summary.winnerPercent))
+                          );
                           return (
-                            <div className="space-y-1">
-                              <p className="text-on-surface-card">
-                                {fr.predictions.winner}:{" "}
-                                <span className="font-semibold">
-                                  {winner.name}
-                                </span>
-                              </p>
-                              <p className="text-on-surface-muted">
-                                {fr.predictions.percentText(
+                            <div className="space-y-1.5">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-on-surface-card">
+                                  {fr.predictions.winner} :{" "}
+                                  <span className="font-semibold text-on-background">
+                                    {winner.name}
+                                  </span>
+                                </p>
+                                <p className="font-mono text-xs tabular-nums text-on-surface-muted">
+                                  {fr.predictions.percentText(
+                                    summary.winnerPercent,
+                                    summary.correct,
+                                    summary.total
+                                  )}
+                                </p>
+                              </div>
+                              <div
+                                role="progressbar"
+                                aria-valuenow={barWidth}
+                                aria-valuemin={0}
+                                aria-valuemax={100}
+                                aria-label={fr.predictions.percentText(
                                   summary.winnerPercent,
                                   summary.correct,
                                   summary.total
                                 )}
-                              </p>
+                                className="h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated"
+                              >
+                                <div
+                                  className="h-full rounded-full bg-primary transition-[width] duration-300"
+                                  style={{ width: `${barWidth}%` }}
+                                />
+                              </div>
                             </div>
                           );
                         })()}
                         {user && (
                           <p className="text-xs text-on-surface-muted">
-                            {fr.predictions.yourPick}:{" "}
-                            {myPick
-                              ? (coachMap.get(myPick.pickCoachId)?.name ??
-                                `#${myPick.pickCoachId}`)
-                              : fr.predictions.noPick}
+                            {fr.predictions.yourPick} :{" "}
+                            <span className="font-medium text-on-surface-card">
+                              {myPick
+                                ? (coachMap.get(myPick.pickCoachId)?.name ??
+                                  `#${myPick.pickCoachId}`)
+                                : fr.predictions.noPick}
+                            </span>
                           </p>
                         )}
                       </div>
@@ -233,7 +304,7 @@ export default async function PronosticsPage() {
                           {fr.predictions.loginRequired}{" "}
                           <Link
                             href="/connexion?redirectTo=/pronostics"
-                            className="font-semibold text-primary hover:underline"
+                            className="font-semibold text-on-primary-container underline-offset-4 hover:underline"
                           >
                             {fr.predictions.loginCta}
                           </Link>
@@ -249,24 +320,32 @@ export default async function PronosticsPage() {
                             return (
                               <span
                                 key={coach.id}
-                                className={`rounded-xl border px-3 py-2 text-center text-sm font-semibold ${
+                                className={`inline-flex items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-center text-sm font-semibold ${
                                   active
-                                    ? "border-primary bg-primary/20 text-primary"
+                                    ? "border-on-primary-container/60 bg-primary/25 text-on-primary-container"
                                     : "border-outline-subtle bg-surface-elevated text-on-surface-muted"
                                 }`}
                               >
-                                {coach.name}
+                                {active && (
+                                  <Check
+                                    className="h-3.5 w-3.5 shrink-0"
+                                    aria-hidden="true"
+                                  />
+                                )}
+                                <span className="truncate">{coach.name}</span>
                               </span>
                             );
                           })}
                         </div>
                         {user && (
                           <p className="text-xs text-on-surface-muted">
-                            {fr.predictions.yourPick}:{" "}
-                            {myPick
-                              ? (coachMap.get(myPick.pickCoachId)?.name ??
-                                `#${myPick.pickCoachId}`)
-                              : fr.predictions.noPick}
+                            {fr.predictions.yourPick} :{" "}
+                            <span className="font-medium text-on-surface-card">
+                              {myPick
+                                ? (coachMap.get(myPick.pickCoachId)?.name ??
+                                  `#${myPick.pickCoachId}`)
+                                : fr.predictions.noPick}
+                            </span>
                           </p>
                         )}
                       </div>

@@ -60,12 +60,13 @@ export function KickoffEditor({
           value={value}
           onChange={(e) => setValue(e.target.value)}
           required
-          className="rounded-xl border border-outline-subtle bg-surface-elevated px-3 py-2 text-sm text-on-background focus:border-primary focus:outline-none"
+          className="rounded-xl border border-outline-subtle bg-surface-elevated px-3.5 py-2 text-sm tabular-nums text-on-background transition-colors focus:border-on-primary-container/70 focus:outline-none focus:ring-2 focus:ring-on-primary-container/20"
         />
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary transition-transform hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          aria-busy={isPending}
+          className="rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {fr.admin.save}
         </button>

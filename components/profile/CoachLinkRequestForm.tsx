@@ -55,7 +55,7 @@ export function CoachLinkRequestForm({
           value={coachId}
           onChange={(e) => setCoachId(e.target.value)}
           required
-          className="w-full rounded-xl border border-outline-subtle bg-surface-elevated px-3.5 py-2.5 text-sm text-on-background focus:border-primary focus:outline-none"
+          className="w-full rounded-xl border border-outline-subtle bg-surface-elevated px-3.5 py-2.5 text-sm text-on-background transition-colors focus:border-on-primary-container/70 focus:outline-none focus:ring-2 focus:ring-on-primary-container/20"
         >
           <option value="">—</option>
           {coaches.map((coach) => (
@@ -66,26 +66,32 @@ export function CoachLinkRequestForm({
         </select>
       </div>
 
-      {error && (
-        <p
-          role="alert"
-          className="rounded-xl border border-error/40 bg-error-container px-3.5 py-2.5 text-sm text-on-error-container"
-        >
-          {error}
-        </p>
-      )}
-      {sent && !error && (
-        <p className="rounded-xl border border-success/40 bg-success-container px-3.5 py-2.5 text-sm text-on-success-container">
-          {fr.account.coachRequestSent}
-        </p>
-      )}
+      <div aria-live="polite" className="space-y-2">
+        {error && (
+          <p
+            role="alert"
+            className="rounded-xl border border-error/40 bg-error-container px-3.5 py-2.5 text-sm text-on-error-container"
+          >
+            {error}
+          </p>
+        )}
+        {sent && !error && (
+          <p
+            role="status"
+            className="rounded-xl border border-success/40 bg-success-container px-3.5 py-2.5 text-sm text-on-success-container"
+          >
+            {fr.account.coachRequestSent}
+          </p>
+        )}
+      </div>
 
       <button
         type="submit"
         disabled={isPending}
-        className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary transition-transform hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+        aria-busy={isPending}
+        className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {isPending ? "..." : fr.account.coachRequestSubmit}
+        {isPending ? fr.auth.loading : fr.account.coachRequestSubmit}
       </button>
     </form>
   );

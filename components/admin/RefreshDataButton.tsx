@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { RefreshCw } from "lucide-react";
 import { refreshLeagueDataAction } from "@/app/admin/actions";
 import { fr } from "@/lib/i18n/fr";
 
@@ -27,14 +28,19 @@ export function RefreshDataButton() {
   }
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-1.5 sm:text-right">
       <button
         type="button"
         onClick={handleClick}
         disabled={isPending}
-        className="rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary transition-transform hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+        aria-busy={isPending}
+        className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary transition-all hover:brightness-105 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
       >
-        {isPending ? "..." : fr.admin.refreshButton}
+        <RefreshCw
+          className={`h-4 w-4 shrink-0 ${isPending ? "animate-spin" : ""}`}
+          aria-hidden="true"
+        />
+        <span>{isPending ? fr.admin.refreshing : fr.admin.refreshButton}</span>
       </button>
       {message && (
         <p

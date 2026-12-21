@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
+import { AlertCircle, Award, CheckCircle2, Clock } from "lucide-react";
 import { DiscordButton } from "@/components/auth/DiscordButton";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { CoachLinkRequestForm } from "@/components/profile/CoachLinkRequestForm";
@@ -17,14 +18,6 @@ export const metadata: Metadata = {
   title: fr.account.title,
   description: fr.account.subtitle,
 };
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  if (parts.length >= 2) {
-    return `${parts[0]?.[0] ?? ""}${parts[1]?.[0] ?? ""}`.toUpperCase();
-  }
-  return name.slice(0, 2).toUpperCase();
-}
 
 export default async function ComptePage({
   searchParams,
@@ -61,16 +54,18 @@ export default async function ComptePage({
   const pending = links.find((l) => l.status === "pending");
   const rejected = links.find((l) => l.status === "rejected");
 
-  const approvedCoach = approved ? coachMap.get(approved.coachId) ?? { id: approved.coachId, name: `Coach #${approved.coachId}`, teamName: "" } : undefined;
-  const favoriteCoach =
-    profile.favoriteCoachId === null
-      ? undefined
-      : coachMap.get(profile.favoriteCoachId);
+  const approvedCoach = approved
+    ? (coachMap.get(approved.coachId) ?? {
+        id: approved.coachId,
+        name: `${fr.admin.coachLabel} #${approved.coachId}`,
+        teamName: "",
+      })
+    : undefined;
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold text-on-background sm:text-3xl">
+        <h1 className="font-display text-2xl font-bold tracking-tight text-on-background sm:text-3xl">
           {fr.account.title}
         </h1>
         <p className="mt-1 text-sm text-on-surface-muted">
@@ -80,180 +75,141 @@ export default async function ComptePage({
 
       {/* Profil */}
       <section className="overflow-hidden rounded-2xl border border-outline-subtle bg-surface-card">
-        <div className="border-b border-outline-subtle bg-surface-muted/60 px-5 py-4 sm:px-6">
-          <p className="text-xs font-bold uppercase tracking-[0.16em] text-primary">
+        <div className="surface-card-header px-5 py-4 sm:px-6">
+          <h2 className="font-display text-lg font-bold text-on-background">
             {fr.account.profileTitle}
-          </p>
-          <h2 className="mt-1 font-display text-xl font-bold text-on-background">
-            {profile.displayName}
           </h2>
-          <p className="mt-1 text-sm text-on-surface-muted">
+          <p className="mt-0.5 text-sm text-on-surface-muted">
             {fr.account.profileHint}
           </p>
         </div>
 
-        <div className="grid gap-6 p-5 sm:p-6 lg:grid-cols-[minmax(12rem,0.6fr)_minmax(0,1.4fr)]">
-          <div className="flex items-start gap-4 rounded-xl border border-outline-subtle bg-surface-elevated/60 p-4 lg:flex-col lg:items-center lg:justify-center lg:text-center">
-            {user.image ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={user.image}
-                alt={profile.displayName}
-                className="h-20 w-20 shrink-0 rounded-full border border-outline-subtle object-cover"
-              />
-            ) : (
-              <div
-                aria-hidden="true"
-                className="flex h-20 w-20 shrink-0 items-center justify-center rounded-full border border-primary/40 bg-primary/15 font-display text-xl font-bold text-primary"
-              >
-                {getInitials(profile.displayName)}
-              </div>
-            )}
+        <ProfileForm
+          initialDisplayName={profile.displayName}
+          initialBio={profile.bio ?? ""}
+          initialFavoritePokemon={profile.favoritePokemon ?? ""}
+          initialFavoriteCoachId={profile.favoriteCoachId}
+          coaches={data.coaches.map((c) => ({
+            id: c.id,
+            name: c.name,
+            teamName: c.teamName,
+          }))}
+          userEmail={user.email}
+          userImage={user.image ?? null}
+          isApprovedCoach={Boolean(approvedCoach)}
+        />
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        {/* Compte */}
+        <section className="flex flex-col rounded-2xl border border-outline-subtle bg-surface-card p-6">
+          <h2 className="font-display text-lg font-bold text-on-background">
+            {fr.account.accountTitle}
+          </h2>
+
+          <div className="mt-4 flex-1 space-y-4 text-sm">
             <div>
-              <p className="text-sm font-semibold text-on-surface-card">
-                {user.email}
+              <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-muted">
+                {fr.account.emailLabel}
               </p>
-              <p className="mt-1 text-xs text-on-surface-muted">
-                {fr.account.editHint}
+              <p className="mt-1 font-medium text-on-background">{user.email}</p>
+            </div>
+
+            <div className="border-t border-outline-subtle pt-4">
+              <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-muted">
+                {fr.account.discordLabel}
               </p>
-              {profile.bio && (
-                <p className="mt-2 whitespace-pre-line text-sm text-on-surface-card">
-                  {profile.bio}
+              {discordAccountId ? (
+                <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full border border-success/40 bg-success-container px-2.5 py-1 text-xs font-semibold text-on-success-container">
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{fr.account.discordLinked}</span>
                 </p>
-              )}
-              {(favoriteCoach || profile.favoritePokemon) && (
-                <div className="mt-3 flex flex-wrap gap-1.5 lg:justify-center">
-                  {favoriteCoach && (
-                    <span className="inline-flex rounded-full border border-outline-subtle bg-surface-card px-2.5 py-0.5 text-xs font-semibold text-on-surface-card">
-                      {fr.account.favoriteCoachBadge} : {favoriteCoach.name}
-                    </span>
-                  )}
-                  {profile.favoritePokemon && (
-                    <span className="inline-flex rounded-full border border-outline-subtle bg-surface-card px-2.5 py-0.5 text-xs font-semibold text-on-surface-card">
-                      {fr.account.favoritePokemonBadge} :{" "}
-                      {profile.favoritePokemon}
-                    </span>
-                  )}
+              ) : (
+                <div className="mt-2 space-y-2.5">
+                  <p className="text-on-surface-muted">
+                    {fr.account.discordNotLinked}
+                  </p>
+                  <DiscordButton mode="link" />
                 </div>
-              )}
-              {approvedCoach && (
-                <span className="mt-3 inline-flex rounded-full bg-primary/15 px-2.5 py-0.5 text-xs font-bold text-primary">
-                  {fr.account.coachStatusApproved}
-                </span>
               )}
             </div>
           </div>
 
-          <div className="min-w-0">
-            <ProfileForm
-              initialDisplayName={profile.displayName}
-              initialBio={profile.bio ?? ""}
-              initialFavoritePokemon={profile.favoritePokemon ?? ""}
-              initialFavoriteCoachId={profile.favoriteCoachId}
-              coaches={data.coaches.map((c) => ({
-                id: c.id,
-                name: c.name,
-                teamName: c.teamName,
-              }))}
-            />
+          <div className="mt-6 border-t border-outline-subtle pt-4">
+            <SignOutButton />
           </div>
-        </div>
-      </section>
+        </section>
 
-      {/* Compte */}
-      <section className="rounded-2xl border border-outline-subtle bg-surface-card p-6">
-        <h2 className="font-display text-lg font-bold text-on-background">
-          {fr.account.accountTitle}
-        </h2>
+        {/* Statut coach */}
+        <section className="flex flex-col rounded-2xl border border-outline-subtle bg-surface-card p-6">
+          <h2 className="font-display text-lg font-bold text-on-background">
+            {fr.account.coachTitle}
+          </h2>
 
-        <div className="mt-4 space-y-3 text-sm">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-muted">
-              {fr.account.emailLabel}
-            </p>
-            <p className="mt-0.5 text-on-background">{user.email}</p>
-          </div>
-
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-on-surface-muted">
-              Discord
-            </p>
-            {discordAccountId ? (
-              <p className="mt-0.5 inline-flex items-center gap-1.5 text-on-success-container">
-                <span className="inline-block h-2 w-2 rounded-full bg-success" />
-                {fr.account.discordLinked}
+          {approved && approvedCoach ? (
+            <div className="mt-4 space-y-3 text-sm">
+              <p className="inline-flex items-center gap-1.5 rounded-full border border-on-primary-container/35 bg-primary-container/50 px-3 py-1 text-xs font-bold text-on-primary-container">
+                <Award className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{fr.account.coachStatusApproved}</span>
               </p>
-            ) : (
-              <div className="mt-2 space-y-2">
-                <p className="text-on-surface-muted">
-                  {fr.account.discordNotLinked}
-                </p>
-                <DiscordButton mode="link" />
-              </div>
-            )}
-          </div>
-        </div>
-
-        <div className="mt-5">
-          <SignOutButton />
-        </div>
-      </section>
-
-      {/* Statut coach */}
-      <section className="rounded-2xl border border-outline-subtle bg-surface-card p-6">
-        <h2 className="font-display text-lg font-bold text-on-background">
-          {fr.account.coachTitle}
-        </h2>
-
-        {approved && approvedCoach ? (
-          <div className="mt-4 space-y-2 text-sm">
-            <p className="inline-flex items-center gap-2 rounded-full bg-primary/15 px-3 py-1 text-xs font-bold text-primary">
-              {fr.account.coachStatusApproved}
-            </p>
-            <p className="text-on-surface-card">
-              {approvedCoach.name} — {approvedCoach.teamName}
-            </p>
-            <p className="text-on-surface-muted">{fr.account.approvedMessage}</p>
-          </div>
-        ) : pending ? (
-          <div className="mt-4 space-y-2 text-sm">
-            <p className="text-on-surface-card">
-              {fr.account.coachRequestedCoach} :{" "}
-              {coachMap.get(pending.coachId)?.name ?? `#${pending.coachId}`}{" "}
-              <span className="text-on-surface-muted">
-                ({fr.account.coachStatusPending})
-              </span>
-            </p>
-            <p className="text-on-surface-muted">{fr.account.pendingMessage}</p>
-          </div>
-        ) : (
-          <div className="mt-4 space-y-3 text-sm">
-            {rejected && (
+              <p className="font-semibold text-on-background">
+                {approvedCoach.name}
+                {approvedCoach.teamName ? ` — ${approvedCoach.teamName}` : ""}
+              </p>
               <p className="text-on-surface-muted">
-                {fr.account.rejectedMessage}
+                {fr.account.approvedMessage}
               </p>
-            )}
-            {!discordAccountId ? (
-              <p className="text-on-surface-muted">
-                {fr.account.discordRequired}
-              </p>
-            ) : (
-              <div className="space-y-2">
-                <h3 className="font-semibold text-on-surface-card">
-                  {fr.account.coachRequestTitle}
-                </h3>
-                <CoachLinkRequestForm
-                  coaches={data.coaches.map((c) => ({
-                    id: c.id,
-                    name: c.name,
-                    teamName: c.teamName,
-                  }))}
+            </div>
+          ) : pending ? (
+            <div className="mt-4 space-y-3 text-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-outline bg-surface-elevated px-3 py-1 text-xs font-semibold text-on-surface-card">
+                <Clock
+                  className="h-3.5 w-3.5 shrink-0 text-on-primary-container"
+                  aria-hidden="true"
                 />
-              </div>
-            )}
-          </div>
-        )}
-      </section>
+                <span>{fr.account.coachStatusPending}</span>
+              </span>
+              <p className="text-on-surface-card">
+                {fr.account.coachRequestedCoach} :{" "}
+                <span className="font-semibold text-on-background">
+                  {coachMap.get(pending.coachId)?.name ??
+                    `${fr.admin.coachLabel} #${pending.coachId}`}
+                </span>
+              </p>
+              <p className="text-on-surface-muted">
+                {fr.account.pendingMessage}
+              </p>
+            </div>
+          ) : (
+            <div className="mt-4 space-y-3 text-sm">
+              {rejected && (
+                <p className="inline-flex items-start gap-2 rounded-xl border border-error/40 bg-error-container px-3.5 py-2.5 text-sm text-on-error-container">
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span>{fr.account.rejectedMessage}</span>
+                </p>
+              )}
+              {!discordAccountId ? (
+                <p className="text-on-surface-muted">
+                  {fr.account.discordRequired}
+                </p>
+              ) : (
+                <div className="space-y-3">
+                  <h3 className="font-semibold text-on-surface-card">
+                    {fr.account.coachRequestTitle}
+                  </h3>
+                  <CoachLinkRequestForm
+                    coaches={data.coaches.map((c) => ({
+                      id: c.id,
+                      name: c.name,
+                      teamName: c.teamName,
+                    }))}
+                  />
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

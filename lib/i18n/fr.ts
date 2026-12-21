@@ -1,6 +1,7 @@
 export const fr = {
   brand: {
     name: "MDG Draft League",
+    logoAlt: "Logo MDG Draft League",
     shortName: "MDG DL",
     seasonLabel: (n: number) => `Saison ${n}`,
     country: "Madagascar",
@@ -16,6 +17,7 @@ export const fr = {
     transactions: "Transactions",
     rules: "Règles",
     joinDiscord: "Rejoindre le Discord",
+    discord: "Discord",
     predictions: "Pronostics",
     exploreLigue: "Explorer la ligue",
     closeMenu: "Fermer le menu",
@@ -40,6 +42,8 @@ export const fr = {
     signOut: "Se déconnecter",
     account: "Compte",
     admin: "Admin",
+    orSeparator: "ou",
+    loading: "Chargement…",
     errors: {
       invalidCredentials: "Email ou mot de passe incorrect.",
       signupFailed: "Impossible de créer le compte. Cet email est peut-être déjà utilisé.",
@@ -57,6 +61,7 @@ export const fr = {
     subtitle: "Gérez votre profil, vos comptes liés et votre statut de coach.",
     profileTitle: "Profil",
     accountTitle: "Compte",
+    securityTitle: "Sécurité & accès",
     coachTitle: "Statut coach",
     displayNameLabel: "Nom affiché",
     bioLabel: "Bio",
@@ -76,6 +81,7 @@ export const fr = {
     saved: "Profil enregistré.",
     saveError: "Erreur lors de l'enregistrement du profil.",
     emailLabel: "Email (privé)",
+    discordLabel: "Discord",
     discordLinked: "Discord lié",
     discordNotLinked: "Aucun compte Discord lié.",
     coachRequestTitle: "Demander le lien coach",
@@ -132,6 +138,11 @@ export const fr = {
     percentText: (percent: number, correct: number, total: number) =>
       `${percent} % (${correct}/${total})`,
     weekN: (n: number) => `Semaine ${n}`,
+    allWeeks: "Toutes",
+    openCount: (n: number) => (n > 1 ? `${n} ouverts` : `${n} ouvert`),
+    playedCount: (n: number) => (n > 1 ? `${n} terminés` : `${n} terminé`),
+    pickCount: (n: number) => (n > 1 ? `${n} pronostics` : `${n} pronostic`),
+    weekNavLabel: "Navigation par semaine",
     errors: {
       loginRequired: "Connectez-vous pour pronostiquer.",
       matchNotFound: "Match introuvable.",
@@ -148,8 +159,14 @@ export const fr = {
       "Accès refusé. Cette page est réservée aux administrateurs.",
     refreshTitle: "Données de la ligue",
     refreshButton: "Rafraîchir les données",
+    refreshing: "Actualisation…",
     refreshSuccess: "Données actualisées.",
     refreshError: "Erreur lors de l'actualisation des données.",
+    stats: {
+      scheduled: "Matchs programmés",
+      pending: "Demandes en attente",
+      approved: "Liens approuvés",
+    },
     kickoffsTitle: "Horaires des matchs",
     kickoffTimezone: "Africa/Antananarivo (UTC+3)",
     kickoffInputLabel: "Horaire (Africa/Antananarivo, UTC+3)",
