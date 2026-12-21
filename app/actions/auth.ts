@@ -74,7 +74,7 @@ export async function signUpEmailAction(input: {
 
     return {
       ok: true,
-      redirectTo: sanitizeRedirectTo(input.redirectTo, "/compte"),
+      redirectTo: "/compte",
     };
   } catch {
     return { ok: false, error: fr.auth.errors.generic };

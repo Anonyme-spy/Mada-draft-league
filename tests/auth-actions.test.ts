@@ -44,8 +44,11 @@ describe("signUpEmailAction", () => {
     });
   });
 
-  it("creates the profile after a successful sign-up", async () => {
-    const result = await signUpEmailAction(input);
+  it("creates the profile and redirects to it after sign-up", async () => {
+    const result = await signUpEmailAction({
+      ...input,
+      redirectTo: "/pronostics",
+    });
 
     expect(result).toEqual({ ok: true, redirectTo: "/compte" });
     expect(mocks.getOrCreateProfile).toHaveBeenCalledWith("user-1", "Alice");
