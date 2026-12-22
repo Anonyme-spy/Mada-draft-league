@@ -38,9 +38,9 @@ export function PokemonSprite({
         className={`flex shrink-0 items-center justify-center rounded-xl border border-outline-subtle bg-surface-elevated/70 ${className}`}
       >
         <svg width={size * 0.55} height={size * 0.55} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <circle cx="12" cy="12" r="9" stroke="#A5AAC3" strokeWidth="1.5" />
-          <path d="M3 12H21" stroke="#A5AAC3" strokeWidth="1.5" />
-          <circle cx="12" cy="12" r="2.5" fill="#14182B" stroke="#672CC7" strokeWidth="1.5" />
+          <circle cx="12" cy="12" r="9" stroke="var(--mdg-on-surface-muted)" strokeWidth="1.5" />
+          <path d="M3 12H21" stroke="var(--mdg-on-surface-muted)" strokeWidth="1.5" />
+          <circle cx="12" cy="12" r="2.5" fill="var(--mdg-surface-card)" stroke="var(--mdg-outline)" strokeWidth="1.5" />
         </svg>
       </div>
     );

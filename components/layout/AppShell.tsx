@@ -22,6 +22,7 @@ import {
 import { fr } from "@/lib/i18n/fr";
 import type { SessionUser } from "@/lib/auth/session";
 import { HeaderAuthControl } from "@/components/auth/HeaderAuthControl";
+import { ThemeToggle } from "./ThemeToggle";
 import { DataSourceStatus } from "./DataSourceStatus";
 
 const DISCORD_URL =
@@ -76,22 +77,17 @@ export function AppShell({
   return (
     <div className="flex min-h-dvh flex-col bg-background text-on-background">
       {/* Desktop & Mobile Top Header */}
-      <header className="sticky top-0 z-40 border-b border-outline-subtle bg-background/90 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between gap-2 px-4 lg:px-5 xl:gap-4 xl:px-6">
+      <header className="sticky top-0 z-40 border-b border-outline-subtle bg-background/90">
+        <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-2 px-4 lg:px-5 xl:gap-4 xl:px-6">
           <Link href="/" className="flex shrink-0 items-center gap-2.5">
             <MdgCrest />
-            <div className="flex flex-col">
-              <span className="font-display text-sm font-bold leading-tight tracking-tight text-on-background whitespace-nowrap sm:text-base">
-                {fr.brand.name}
-              </span>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-on-primary-container whitespace-nowrap">
-                {fr.brand.seasonLabel(3)} • {fr.brand.country}
-              </span>
-            </div>
+            <span className="whitespace-nowrap font-display text-base font-bold uppercase leading-none max-[359px]:sr-only sm:text-xl">
+              {fr.brand.name}
+            </span>
           </Link>
 
           {/* Desktop Nav */}
-          <nav aria-label={fr.nav.mainNavLabel} className="hidden items-center gap-0.5 lg:flex xl:gap-1">
+          <nav aria-label={fr.nav.mainNavLabel} className="hidden items-center gap-0.5 xl:flex">
             {desktopNav.map((item) => {
               const active = isActive(item.href);
               return (
@@ -99,10 +95,10 @@ export function AppShell({
                   key={item.href}
                   href={item.href}
                   aria-current={active ? "page" : undefined}
-                  className={`whitespace-nowrap rounded-lg border px-1.5 py-1.5 text-xs font-medium transition-colors xl:px-2.5 xl:text-sm ${
+                  className={`flex h-16 items-center whitespace-nowrap border-b-2 px-2 text-[13px] transition-colors ${
                     active
-                      ? "border-on-primary-container/25 bg-primary/20 text-on-primary-container"
-                      : "border-transparent text-on-surface-muted hover:bg-surface-elevated hover:text-on-surface"
+                      ? "border-primary font-semibold text-on-surface"
+                      : "border-transparent text-on-surface-muted hover:text-on-surface"
                   }`}
                 >
                   {item.label}
@@ -112,9 +108,7 @@ export function AppShell({
           </nav>
 
           <div className="flex shrink-0 items-center gap-1.5 xl:gap-2">
-            <span className="hidden rounded-full border border-outline-subtle bg-surface-card px-2.5 py-1 text-xs font-semibold text-on-surface-card whitespace-nowrap xl:inline-flex">
-              {fr.brand.seasonLabel(3)}
-            </span>
+            <ThemeToggle />
             <HeaderAuthControl
               initialUser={initialUser}
               initialIsAdmin={initialIsAdmin}
@@ -123,7 +117,7 @@ export function AppShell({
               href={DISCORD_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-xl bg-primary px-3 py-2 text-xs font-bold text-on-primary transition-transform hover:brightness-105 active:scale-[0.98] xl:px-3.5 xl:text-sm"
+              className="inline-flex items-center gap-1.5 whitespace-nowrap hidden h-11 rounded-lg border border-outline-subtle bg-surface-elevated px-3 text-sm font-semibold sm:inline-flex 2xl:px-3.5"
             >
               <span>{fr.nav.discord}</span>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
@@ -133,13 +127,13 @@ export function AppShell({
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-[1200px] flex-1 px-4 pb-24 pt-5 lg:px-6 lg:pb-12 lg:pt-8">
+      <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-24 pt-5 lg:px-8 lg:pt-8 xl:pb-12">
         {children}
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-outline-subtle bg-surface-muted/60 pb-24 pt-6 lg:pb-8">
-        <div className="mx-auto flex max-w-[1200px] flex-col gap-2 px-4 text-xs text-on-surface-muted sm:flex-row sm:items-center sm:justify-between lg:px-6">
+      <footer className="border-t border-outline-subtle bg-surface-muted/60 pb-24 pt-6 xl:pb-8">
+        <div className="mx-auto flex max-w-[1240px] flex-col gap-2 px-4 text-xs text-on-surface-muted sm:flex-row sm:items-center sm:justify-between lg:px-6">
           <p>{fr.footer.disclaimer}</p>
           <DataSourceStatus />
         </div>
@@ -148,7 +142,7 @@ export function AppShell({
       {/* Mobile "Plus" Drawer */}
       {moreOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end bg-black/70 backdrop-blur-xs lg:hidden"
+          className="fixed inset-0 z-50 flex items-end bg-black/70 xl:hidden"
           onClick={() => setMoreOpen(false)}
         >
           <div
@@ -197,7 +191,7 @@ export function AppShell({
       {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label={fr.nav.mobileNavLabel}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-subtle bg-surface-card/95 backdrop-blur-md lg:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-subtle bg-surface-card/95 xl:hidden"
       >
         <div className="grid h-16 grid-cols-5">
           {PRIMARY_NAV.map((item) => {

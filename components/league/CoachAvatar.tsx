@@ -1,12 +1,3 @@
-const AVATAR_PALETTE = [
-  "from-amber-400/25 to-orange-500/20 text-amber-300 border-amber-400/40",
-  "from-rose-500/25 to-red-600/20 text-rose-300 border-rose-400/40",
-  "from-sky-400/25 to-blue-600/20 text-sky-300 border-sky-400/40",
-  "from-emerald-400/25 to-teal-600/20 text-emerald-300 border-emerald-400/40",
-  "from-lime-400/20 to-emerald-600/15 text-lime-300 border-lime-400/40",
-  "from-fuchsia-400/25 to-pink-600/20 text-fuchsia-300 border-fuchsia-400/40",
-];
-
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
   if (parts.length >= 2) {
@@ -16,7 +7,6 @@ function getInitials(name: string): string {
 }
 
 export function CoachAvatar({
-  id,
   name,
   logoUrl,
   size = "md",
@@ -44,11 +34,10 @@ export function CoachAvatar({
     );
   }
 
-  const palette = AVATAR_PALETTE[(id - 1) % AVATAR_PALETTE.length];
   return (
     <div
       aria-hidden="true"
-      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full border bg-gradient-to-br font-display font-bold ${palette}`}
+      className={`${sizeClass} flex shrink-0 items-center justify-center rounded-full border border-outline bg-surface-elevated font-display font-bold text-on-surface`}
     >
       {getInitials(name)}
     </div>

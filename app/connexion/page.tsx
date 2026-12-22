@@ -36,7 +36,7 @@ export default async function ConnexionPage({
   return (
     <div className="mx-auto max-w-md py-6 sm:py-10">
       <div className="overflow-hidden rounded-2xl border border-outline-subtle bg-surface-card">
-        <div className="h-px w-full bg-gradient-to-r from-transparent via-on-primary-container/60 to-transparent" />
+        <div className="h-px w-full bg-surface-card" />
         <div className="surface-card-header flex items-center justify-between gap-3 px-6 py-4 sm:px-8">
           <div className="flex items-center gap-2.5">
             <Image

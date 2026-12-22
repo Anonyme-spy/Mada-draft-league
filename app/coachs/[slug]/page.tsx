@@ -134,7 +134,7 @@ export default async function CoachProfilePage({
                 key={pick.pokemon.displayName}
                 className={`rounded-2xl border p-4 ${
                   pick.isMegaCaptain
-                    ? "border-primary/50 bg-gradient-to-br from-surface-card to-primary-container/25"
+                    ? "border-primary/50 bg-surface-card"
                     : "border-outline-subtle bg-surface-card"
                 }`}
               >

@@ -13,9 +13,9 @@ function RankBadge({ rank }: { rank: number }) {
     rank === 1
       ? "bg-primary text-on-primary"
       : rank === 2
-        ? "bg-slate-300/20 text-slate-200 border border-slate-300/40"
+        ? "bg-surface-elevated text-on-surface border border-outline"
         : rank === 3
-          ? "bg-amber-600/25 text-amber-300 border border-amber-500/40"
+          ? "bg-surface-elevated text-on-surface border border-outline"
           : "bg-surface-elevated text-on-surface-muted";
 
   return (

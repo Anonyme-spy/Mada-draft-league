@@ -1,13 +1,11 @@
 import Link from "next/link";
-import { ArrowRight, ExternalLink, Trophy } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 import { MatchCard } from "@/components/league/MatchCard";
 import { StandingsTable } from "@/components/league/StandingsTable";
 import { CoachAvatar } from "@/components/league/CoachAvatar";
+import { Scoreboard } from "@/components/league/Scoreboard";
 import { fr } from "@/lib/i18n/fr";
 import { getLeagueData } from "@/lib/league/data";
-
-const DISCORD_URL =
-  process.env.NEXT_PUBLIC_DISCORD_INVITE_URL || "https://discord.gg/A2dZq7fdz";
 
 export default async function HomePage() {
   const data = await getLeagueData();
@@ -19,68 +17,13 @@ export default async function HomePage() {
 
   return (
     <div className="space-y-8">
-      {/* Hero Banner */}
-      <section className="relative overflow-hidden rounded-2xl border border-outline-subtle bg-gradient-to-br from-surface-card via-surface-card to-primary-container/35 p-6 sm:p-8">
-        <div className="relative z-10 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
-          <div className="max-w-2xl space-y-3">
-            <h1 className="font-display text-3xl font-bold tracking-tight text-on-background sm:text-4xl">
-              {fr.home.heroTitle}
-            </h1>
-            <p className="text-sm leading-relaxed text-on-surface-muted sm:text-base">
-              {fr.home.heroSubtitle}
-            </p>
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <a
-                href={DISCORD_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-sm font-bold text-on-primary transition-transform hover:brightness-105 active:scale-[0.98]"
-              >
-                <span>{fr.nav.joinDiscord}</span>
-                <ExternalLink className="h-4 w-4" aria-hidden="true" />
-              </a>
-              <Link
-                href="/classement"
-                className="inline-flex items-center gap-2 rounded-xl border border-outline bg-surface-elevated/60 px-4 py-2.5 text-sm font-semibold text-on-surface transition-colors hover:border-primary/50 hover:text-primary"
-              >
-                <Trophy className="h-4 w-4" aria-hidden="true" />
-                <span>{fr.nav.standings}</span>
-              </Link>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4 lg:w-auto">
-            <div className="rounded-xl border border-outline-subtle bg-surface-muted/80 px-3.5 py-2.5">
-              <p className="text-[11px] font-semibold uppercase text-on-surface-muted">
-                {fr.home.quickStats.coaches}
-              </p>
-              <p className="font-mono text-lg font-bold text-on-surface">{data.coaches.length}</p>
-            </div>
-            <div className="rounded-xl border border-outline-subtle bg-surface-muted/80 px-3.5 py-2.5">
-              <p className="text-[11px] font-semibold uppercase text-on-surface-muted">
-                {fr.home.quickStats.weeks}
-              </p>
-              <p className="font-mono text-lg font-bold text-on-surface">{data.league.weeks}</p>
-            </div>
-            <div className="rounded-xl border border-outline-subtle bg-surface-muted/80 px-3.5 py-2.5">
-              <p className="text-[11px] font-semibold uppercase text-on-surface-muted">
-                {fr.home.quickStats.budget}
-              </p>
-              <p className="font-mono text-lg font-bold text-primary">
-                {data.league.pointsBudget} pts
-              </p>
-            </div>
-            <div className="rounded-xl border border-outline-subtle bg-surface-muted/80 px-3.5 py-2.5">
-              <p className="text-[11px] font-semibold uppercase text-on-surface-muted">
-                {fr.home.quickStats.mechanic}
-              </p>
-              <p className="truncate font-display text-sm font-bold text-on-background">
-                {data.league.mechanic}
-              </p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <h1 className="sr-only">{fr.home.heroTitle}</h1>
+      <Scoreboard
+        week={data.currentWeek}
+        weeks={data.league.weeks}
+        matches={currentMatches}
+        coachMap={coachMap}
+      />
 
       {/* Current Week Matches */}
       <section className="space-y-4">

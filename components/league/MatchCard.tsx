@@ -26,10 +26,10 @@ export function MatchCard({
       href={`/matchs/${match.week}/${match.id}`}
       className="card-interactive block rounded-2xl border border-outline-subtle bg-surface-card p-4"
     >
-      <div className="mb-3 flex items-center justify-between text-[11px] font-semibold uppercase tracking-wider text-on-surface-muted">
+      <div className="mb-3 flex items-center justify-between text-xs font-medium text-on-surface-muted">
         <span>{fr.standings.weekN(match.week)}</span>
         <span
-          className={`rounded-full px-2 py-0.5 ${
+          className={`rounded px-2 py-1 ${
             isPlayed
               ? "bg-success-container text-on-success-container"
               : "bg-surface-elevated text-on-surface-muted"
@@ -45,8 +45,8 @@ export function MatchCard({
           <CoachAvatar id={coachA.id} name={coachA.name} logoUrl={coachA.logoUrl} size="md" />
           <div className="min-w-0">
             <p
-              className={`truncate font-display text-sm font-bold ${
-                aWon ? "text-primary" : "text-on-surface"
+              className={`line-clamp-2 break-words text-[13px] font-semibold sm:text-sm ${
+                aWon || !bWon ? "text-on-surface" : "text-on-surface-muted"
               }`}
             >
               {coachA.teamName}
@@ -56,14 +56,14 @@ export function MatchCard({
         </div>
 
         {/* Center Score / VS */}
-        <div className="flex items-center justify-center rounded-xl border border-outline-subtle bg-surface-muted px-3 py-1.5 font-mono text-sm font-bold tabular-nums">
+        <div className="flex items-center justify-center rounded-xl border border-outline-subtle bg-surface-muted px-3 py-2 font-mono text-xl font-bold tabular-nums">
           {isPlayed ? (
             <span>
-              <span className={aWon ? "text-primary" : "text-on-surface-muted"}>
+              <span className={aWon ? "text-on-surface" : "text-on-surface-muted"}>
                 {match.scoreA}
               </span>
               <span className="mx-1.5 text-on-surface-muted">-</span>
-              <span className={bWon ? "text-primary" : "text-on-surface-muted"}>
+              <span className={bWon ? "text-on-surface" : "text-on-surface-muted"}>
                 {match.scoreB}
               </span>
             </span>
@@ -77,8 +77,8 @@ export function MatchCard({
           <CoachAvatar id={coachB.id} name={coachB.name} logoUrl={coachB.logoUrl} size="md" />
           <div className="min-w-0">
             <p
-              className={`truncate font-display text-sm font-bold ${
-                bWon ? "text-primary" : "text-on-surface"
+              className={`line-clamp-2 break-words text-[13px] font-semibold sm:text-sm ${
+                bWon || !aWon ? "text-on-surface" : "text-on-surface-muted"
               }`}
             >
               {coachB.teamName}
