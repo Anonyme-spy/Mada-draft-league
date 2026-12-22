@@ -20,6 +20,24 @@
   --mdg-error: #F26D6D;
   --mdg-error-container: #42201F;
   --mdg-focus: #FFD166;
+  --mdg-type-normal: #E2E8F0;
+  --mdg-type-feu: #FB923C;
+  --mdg-type-eau: #38BDF8;
+  --mdg-type-plante: #4ADE80;
+  --mdg-type-electrik: #FFC933;
+  --mdg-type-glace: #67E8F9;
+  --mdg-type-combat: #F87171;
+  --mdg-type-poison: #C084FC;
+  --mdg-type-sol: #F59E0B;
+  --mdg-type-vol: #60A5FA;
+  --mdg-type-psy: #F472B6;
+  --mdg-type-insecte: #A3E635;
+  --mdg-type-roche: #D6B26E;
+  --mdg-type-spectre: #BD83FF;
+  --mdg-type-dragon: #8E98FF;
+  --mdg-type-tenebres: #94A3B8;
+  --mdg-type-acier: #CBD5E1;
+  --mdg-type-fee: #F9A8D4;
 }
 :root[data-theme="light"] {
   color-scheme: light;
@@ -41,6 +59,24 @@
   --mdg-error: #A12C2C;
   --mdg-error-container: #F6DADA;
   --mdg-focus: #0B57D0;
+  --mdg-type-normal: #475569;
+  --mdg-type-feu: #B33A08;
+  --mdg-type-eau: #0369A1;
+  --mdg-type-plante: #127235;
+  --mdg-type-electrik: #854D0E;
+  --mdg-type-glace: #0E7490;
+  --mdg-type-combat: #B91C1C;
+  --mdg-type-poison: #7E22CE;
+  --mdg-type-sol: #9A4708;
+  --mdg-type-vol: #1D4ED8;
+  --mdg-type-psy: #BE185D;
+  --mdg-type-insecte: #436E0B;
+  --mdg-type-roche: #7A5C25;
+  --mdg-type-spectre: #7E22CE;
+  --mdg-type-dragon: #4338CA;
+  --mdg-type-tenebres: #475569;
+  --mdg-type-acier: #475569;
+  --mdg-type-fee: #BE185D;
 }
 
 @theme inline {
