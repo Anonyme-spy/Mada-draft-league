@@ -21,6 +21,7 @@ export function WeekSelector({
           <Link
             key={week}
             href={`${basePath}?week=${week}`}
+            prefetch={false}
             className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-colors ${
               active
                 ? "bg-primary text-on-primary shadow-xs"

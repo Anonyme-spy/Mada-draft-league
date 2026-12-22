@@ -84,6 +84,7 @@ export function StandingsTable({
                   <td className="px-3 py-3">
                     <Link
                       href={`/coachs/${coach.slug}`}
+                      prefetch={false}
                       className="flex items-center gap-2.5 group"
                     >
                       <CoachAvatar
