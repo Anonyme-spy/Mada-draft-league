@@ -117,7 +117,7 @@ export function AppShell({
               href={DISCORD_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 whitespace-nowrap hidden h-11 rounded-lg border border-outline-subtle bg-surface-elevated px-3 text-sm font-semibold sm:inline-flex 2xl:px-3.5"
+              className="items-center gap-1.5 whitespace-nowrap hidden h-11 rounded-lg border border-outline-subtle bg-surface-elevated px-3 text-sm font-semibold sm:inline-flex 2xl:px-3.5"
             >
               <span>{fr.nav.discord}</span>
               <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
