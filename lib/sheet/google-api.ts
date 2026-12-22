@@ -51,6 +51,22 @@ export async function fetchGoogleSheetGrid(
   const setupRows = normalizeRows(setupJson.values);
 
   const playersCount = Number(setupRows[6]?.[6] ?? 14);
+
+  // Logos are =IMAGE() formulas, which only the FORMULA render option returns.
+  const logoUrlRequest = new URL(
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/Setup!M5:M${4 + playersCount}`
+  );
+  logoUrlRequest.searchParams.set("key", apiKey);
+  logoUrlRequest.searchParams.set("valueRenderOption", "FORMULA");
+  const logoRes = await fetch(logoUrlRequest.toString(), { cache: "no-store" });
+  if (logoRes.ok) {
+    const logoJson = (await logoRes.json()) as { values?: unknown[][] };
+    normalizeRows(logoJson.values).forEach((row, i) => {
+      const target = setupRows[4 + i];
+      if (target && row[0]) target[12] = row[0];
+    });
+  }
+
   const coachNames: string[] = [];
   for (let r = 4; r < 4 + playersCount; r += 1) {
     const name = setupRows[r]?.[10];

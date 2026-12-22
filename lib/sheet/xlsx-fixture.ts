@@ -36,6 +36,13 @@ export function gridFromWorkbook(workbook: XLSX.WorkBook): SheetGrid {
       raw: true,
       range: fullRange,
     });
+    // IMAGE() cells have no value of their own: keep the formula so the URL survives.
+    for (const [address, c] of Object.entries(sheet)) {
+      const formula = (c as XLSX.CellObject).f;
+      if (address.startsWith("!") || !formula || !/IMAGE\(/i.test(formula)) continue;
+      const { r, c: col } = XLSX.utils.decode_cell(address);
+      if (rows[r]) rows[r][col] = formula;
+    }
     grid[sheetName] = rows;
   }
 

@@ -27,9 +27,10 @@ export function CoachAvatar({
     return (
       <img
         src={logoUrl}
-        alt={`Logo ${name}`}
+        alt={`Logo de l'équipe de ${name}`}
+        referrerPolicy="no-referrer"
         loading="lazy"
-        className={`${sizeClass} shrink-0 rounded-full border border-outline-subtle bg-surface-elevated object-cover`}
+        className={`${sizeClass} shrink-0 rounded-full border border-outline-subtle bg-surface-elevated object-contain`}
       />
     );
   }

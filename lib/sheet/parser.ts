@@ -63,7 +63,8 @@ function parseSetup(grid: SheetGrid): { league: League; coaches: Coach[] } {
     const teamName = asString(cell(setup, r, 11));
     const rawLogo = asString(cell(setup, r, 12));
     if (!id || !coachName) continue;
-    const logoUrl = /^https?:\/\//i.test(rawLogo) ? rawLogo : undefined;
+    // The sheet stores logos as =IMAGE("url"), so accept a bare URL or that formula.
+    const logoUrl = rawLogo.match(/^(?:.*IMAGE\(\s*"+)?(https:\/\/[^\s"]+)/i)?.[1];
     coaches.push({
       id,
       slug: slugifyCoachName(coachName),
