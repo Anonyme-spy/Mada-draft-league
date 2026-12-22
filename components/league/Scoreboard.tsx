@@ -13,7 +13,7 @@ export function Scoreboard({ week, weeks, matches, coachMap }: {
   const b = next && coachMap.get(next.coachBId);
 
   return (
-    <section aria-label="Table de marque" className="flex flex-col gap-4 border-y-2 border-primary bg-surface-card p-4 md:flex-row md:items-center md:justify-between md:px-6">
+    <section aria-label="Table de marque" className="scoreboard flex flex-col gap-4 border-y-2 border-primary bg-surface-card p-4 md:flex-row md:items-center md:justify-between md:px-6">
       <p className="font-display text-3xl font-bold uppercase leading-none">
         Journée {week} <span className="text-on-surface-muted">/ {weeks}</span>
       </p>
