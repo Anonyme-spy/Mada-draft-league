@@ -1,4 +1,4 @@
-import { getDb } from "@/lib/db/pool";
+import { getDb, isUndefinedTableError } from "@/lib/db/pool";
 
 export type DraftStatus = "upcoming" | "live" | "paused" | "completed";
 
@@ -57,12 +57,18 @@ export async function getDraftState(): Promise<DraftState> {
   if (!process.env.DATABASE_URL) return defaultDraftState();
 
   const db = getDb();
-  const result = await db.query<DraftStateRow>(
-    `SELECT ${DRAFT_STATE_COLUMNS}
-     FROM draft_state
-     WHERE id = 1`
-  );
-  return result.rows[0] ? mapDraftState(result.rows[0]) : defaultDraftState();
+  try {
+    const result = await db.query<DraftStateRow>(
+      `SELECT ${DRAFT_STATE_COLUMNS}
+       FROM draft_state
+       WHERE id = 1`
+    );
+    return result.rows[0] ? mapDraftState(result.rows[0]) : defaultDraftState();
+  } catch (error) {
+    if (!isUndefinedTableError(error)) throw error;
+    console.warn("[db] draft_state is missing; using the default draft state.");
+    return defaultDraftState();
+  }
 }
 
 export async function upsertDraftState(input: {

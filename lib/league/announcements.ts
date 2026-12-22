@@ -1,4 +1,4 @@
-import { getDb } from "@/lib/db/pool";
+import { getDb, isUndefinedTableError } from "@/lib/db/pool";
 
 export type AnnouncementCategory = "info" | "urgent" | "draft" | "match";
 
@@ -37,14 +37,22 @@ export async function listAnnouncements(
   if (!process.env.DATABASE_URL) return [];
 
   const db = getDb();
-  const result = await db.query<AnnouncementRow>(
-    `SELECT ${ANNOUNCEMENT_COLUMNS}
-     FROM league_announcements
-     ORDER BY created_at DESC, id DESC
-     LIMIT $1`,
-    [limit]
-  );
-  return result.rows.map(mapAnnouncement);
+  try {
+    const result = await db.query<AnnouncementRow>(
+      `SELECT ${ANNOUNCEMENT_COLUMNS}
+       FROM league_announcements
+       ORDER BY created_at DESC, id DESC
+       LIMIT $1`,
+      [limit]
+    );
+    return result.rows.map(mapAnnouncement);
+  } catch (error) {
+    if (!isUndefinedTableError(error)) throw error;
+    console.warn(
+      "[db] league_announcements is missing; returning no announcements."
+    );
+    return [];
+  }
 }
 
 export async function createAnnouncement(input: {

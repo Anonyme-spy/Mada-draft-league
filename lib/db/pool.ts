@@ -7,6 +7,15 @@ declare global {
   var __mdgPool: pg.Pool | undefined;
 }
 
+export function isUndefinedTableError(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    error.code === "42P01"
+  );
+}
+
 export function getDb(): pg.Pool {
   const connectionString = process.env.DATABASE_URL;
   if (!connectionString) {

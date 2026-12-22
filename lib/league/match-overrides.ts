@@ -1,4 +1,4 @@
-import { getDb } from "@/lib/db/pool";
+import { getDb, isUndefinedTableError } from "@/lib/db/pool";
 import type { Match } from "@/lib/sheet/schemas";
 
 export type MatchResultOverride = {
@@ -45,15 +45,23 @@ export async function listMatchResultOverrides(): Promise<
   if (!process.env.DATABASE_URL) return new Map();
 
   const db = getDb();
-  const result = await db.query<MatchOverrideRow>(
-    `SELECT ${OVERRIDE_COLUMNS} FROM match_result_overrides`
-  );
-  const map = new Map<string, MatchResultOverride>();
-  for (const row of result.rows) {
-    const mapped = mapOverride(row);
-    map.set(mapped.matchKey, mapped);
+  try {
+    const result = await db.query<MatchOverrideRow>(
+      `SELECT ${OVERRIDE_COLUMNS} FROM match_result_overrides`
+    );
+    const map = new Map<string, MatchResultOverride>();
+    for (const row of result.rows) {
+      const mapped = mapOverride(row);
+      map.set(mapped.matchKey, mapped);
+    }
+    return map;
+  } catch (error) {
+    if (!isUndefinedTableError(error)) throw error;
+    console.warn(
+      "[db] match_result_overrides is missing; using the unmodified match results."
+    );
+    return new Map();
   }
-  return map;
 }
 
 export async function upsertMatchResultOverride(input: {
