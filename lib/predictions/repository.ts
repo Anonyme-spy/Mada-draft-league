@@ -8,6 +8,8 @@ export type PredictionRow = {
 };
 
 export async function listKickoffs(): Promise<Map<string, Date>> {
+  if (!process.env.DATABASE_URL) return new Map();
+
   const db = getDb();
   const result = await db.query<{ match_key: string; kickoff_at: Date }>(
     "SELECT match_key, kickoff_at FROM match_kickoffs"
@@ -53,7 +55,7 @@ export async function deleteKickoff(matchKey: string): Promise<void> {
 export async function listPredictionsForMatches(
   matchKeys: string[]
 ): Promise<PredictionRow[]> {
-  if (matchKeys.length === 0) return [];
+  if (matchKeys.length === 0 || !process.env.DATABASE_URL) return [];
 
   const db = getDb();
   const placeholders = matchKeys.map((_, i) => `$${i + 1}`).join(", ");

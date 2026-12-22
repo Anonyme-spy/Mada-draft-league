@@ -1,11 +1,16 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { AlertCircle, Award, CheckCircle2, Clock } from "lucide-react";
+import { AlertCircle, Award, CheckCircle2, Clock, ShieldCheck } from "lucide-react";
 import { DiscordButton } from "@/components/auth/DiscordButton";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { CoachLinkRequestForm } from "@/components/profile/CoachLinkRequestForm";
 import { ProfileForm } from "@/components/profile/ProfileForm";
-import { getSessionUser, getLinkedDiscordAccountId } from "@/lib/auth/session";
+import {
+  getSessionUser,
+  getLinkedDiscordAccountId,
+  isAdminSessionUser,
+} from "@/lib/auth/session";
 import { sanitizeRedirectTo } from "@/lib/auth/redirect";
 import { getLeagueData } from "@/lib/league/data";
 import { getOrCreateProfile } from "@/lib/profiles/repository";
@@ -49,6 +54,8 @@ export default async function ComptePage({
     getLeagueData(),
   ]);
 
+  const isAdmin = isAdminSessionUser(user);
+
   const coachMap = new Map(data.coaches.map((c) => [c.id, c]));
   const approved = links.find((l) => l.status === "approved");
   const pending = links.find((l) => l.status === "pending");
@@ -64,13 +71,24 @@ export default async function ComptePage({
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight text-on-background sm:text-3xl">
-          {fr.account.title}
-        </h1>
-        <p className="mt-1 text-sm text-on-surface-muted">
-          {fr.account.subtitle}
-        </p>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight text-on-background sm:text-3xl">
+            {fr.account.title}
+          </h1>
+          <p className="mt-1 text-sm text-on-surface-muted">
+            {fr.account.subtitle}
+          </p>
+        </div>
+        {isAdmin && (
+          <Link
+            href="/admin"
+            className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl border border-on-primary-container/40 bg-primary-container/50 px-4 py-2.5 text-sm font-bold text-on-primary-container transition-colors hover:bg-primary-container"
+          >
+            <ShieldCheck className="h-4 w-4 shrink-0" aria-hidden="true" />
+            <span>{fr.account.openAdmin}</span>
+          </Link>
+        )}
       </div>
 
       {/* Profil */}
@@ -89,6 +107,9 @@ export default async function ComptePage({
           initialBio={profile.bio ?? ""}
           initialFavoritePokemon={profile.favoritePokemon ?? ""}
           initialFavoriteCoachId={profile.favoriteCoachId}
+          initialShowdownUsername={profile.showdownUsername ?? ""}
+          initialNotifyPredictions={profile.notifyPredictions}
+          initialNotifyTransactions={profile.notifyTransactions}
           coaches={data.coaches.map((c) => ({
             id: c.id,
             name: c.name,
@@ -97,6 +118,7 @@ export default async function ComptePage({
           userEmail={user.email}
           userImage={user.image ?? null}
           isApprovedCoach={Boolean(approvedCoach)}
+          isAdmin={isAdmin}
         />
       </section>
 

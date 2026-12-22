@@ -1,0 +1,73 @@
+import { getDb } from "@/lib/db/pool";
+
+export type AnnouncementCategory = "info" | "urgent" | "draft" | "match";
+
+export type LeagueAnnouncement = {
+  id: number;
+  title: string;
+  body: string;
+  category: AnnouncementCategory;
+  createdBy: string;
+  createdAt: Date;
+};
+
+type AnnouncementRow = Omit<LeagueAnnouncement, "id"> & {
+  id: number | string;
+};
+
+const ANNOUNCEMENT_COLUMNS = `
+  id,
+  title,
+  body,
+  category,
+  created_by as "createdBy",
+  created_at as "createdAt"
+`;
+
+function mapAnnouncement(row: AnnouncementRow): LeagueAnnouncement {
+  return {
+    ...row,
+    id: Number(row.id),
+  };
+}
+
+export async function listAnnouncements(
+  limit = 5
+): Promise<LeagueAnnouncement[]> {
+  if (!process.env.DATABASE_URL) return [];
+
+  const db = getDb();
+  const result = await db.query<AnnouncementRow>(
+    `SELECT ${ANNOUNCEMENT_COLUMNS}
+     FROM league_announcements
+     ORDER BY created_at DESC, id DESC
+     LIMIT $1`,
+    [limit]
+  );
+  return result.rows.map(mapAnnouncement);
+}
+
+export async function createAnnouncement(input: {
+  title: string;
+  body: string;
+  category?: AnnouncementCategory;
+  createdBy: string;
+}): Promise<LeagueAnnouncement> {
+  const db = getDb();
+  const result = await db.query<AnnouncementRow>(
+    `INSERT INTO league_announcements (title, body, category, created_by)
+     VALUES ($1, $2, $3, $4)
+     RETURNING ${ANNOUNCEMENT_COLUMNS}`,
+    [input.title, input.body, input.category ?? "info", input.createdBy]
+  );
+  return mapAnnouncement(result.rows[0]);
+}
+
+export async function deleteAnnouncement(id: number): Promise<boolean> {
+  const db = getDb();
+  const result = await db.query(
+    "DELETE FROM league_announcements WHERE id = $1",
+    [id]
+  );
+  return (result.rowCount ?? 0) > 0;
+}

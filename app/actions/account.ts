@@ -8,19 +8,55 @@ import { createCoachLinkRequest } from "@/lib/coach-links/repository";
 import type { ActionResult } from "@/lib/actions/types";
 import { fr } from "@/lib/i18n/fr";
 
-export async function updateProfileAction(input: {
+export type ProfileActionInput = {
   displayName: string;
   bio: string;
   favoritePokemon?: string;
   favoriteCoachId?: number | null;
-}): Promise<ActionResult> {
+  showdownUsername?: string;
+  notifyPredictions?: boolean;
+  notifyTransactions?: boolean;
+};
+
+function parseFormString(formData: FormData, key: string): string {
+  const value = formData.get(key);
+  return typeof value === "string" ? value : "";
+}
+
+function parseFormCheckbox(formData: FormData, key: string): boolean {
+  const values = formData.getAll(key);
+  return values.some((value) => value === "true" || value === "on");
+}
+
+function parseFormOptionalCoachId(
+  formData: FormData
+): number | null | "invalid" {
+  const raw = formData.get("favoriteCoachId");
+  if (typeof raw !== "string") return null;
+  const trimmed = raw.trim();
+  if (trimmed === "") return null;
+  const parsed = Number(trimmed);
+  if (!Number.isInteger(parsed) || parsed <= 0) return "invalid";
+  return parsed;
+}
+
+export async function updateProfileAction(
+  input: ProfileActionInput | FormData
+): Promise<ActionResult> {
   const user = await getSessionUser();
   if (!user) {
     return { ok: false, error: fr.account.errors.unauthorized };
   }
 
-  const displayName =
-    typeof input?.displayName === "string" ? input.displayName.trim() : "";
+  const isFormData = input instanceof FormData;
+
+  const displayName = (
+    isFormData
+      ? parseFormString(input, "displayName")
+      : typeof input?.displayName === "string"
+        ? input.displayName
+        : ""
+  ).trim();
   if (displayName.length < 1) {
     return { ok: false, error: fr.account.errors.displayNameRequired };
   }
@@ -28,16 +64,25 @@ export async function updateProfileAction(input: {
     return { ok: false, error: fr.account.errors.displayNameTooLong };
   }
 
-  const rawBio = typeof input?.bio === "string" ? input.bio.trim() : "";
+  const rawBio = (
+    isFormData
+      ? parseFormString(input, "bio")
+      : typeof input?.bio === "string"
+        ? input.bio
+        : ""
+  ).trim();
   if (rawBio.length > 200) {
     return { ok: false, error: fr.account.errors.bioTooLong };
   }
   const bio = rawBio === "" ? null : rawBio;
 
-  const rawFavoritePokemon =
-    typeof input?.favoritePokemon === "string"
-      ? input.favoritePokemon.trim()
-      : "";
+  const rawFavoritePokemon = (
+    isFormData
+      ? parseFormString(input, "favoritePokemon")
+      : typeof input?.favoritePokemon === "string"
+        ? input.favoritePokemon
+        : ""
+  ).trim();
   if (rawFavoritePokemon.length > 60) {
     return {
       ok: false,
@@ -47,7 +92,42 @@ export async function updateProfileAction(input: {
   const favoritePokemon =
     rawFavoritePokemon === "" ? null : rawFavoritePokemon;
 
-  const rawFavoriteCoachId = input?.favoriteCoachId;
+  const rawShowdownUsername = (
+    isFormData
+      ? parseFormString(input, "showdownUsername")
+      : typeof input?.showdownUsername === "string"
+        ? input.showdownUsername
+        : ""
+  ).trim();
+  if (rawShowdownUsername.length > 40) {
+    return {
+      ok: false,
+      error: fr.account.errors.showdownUsernameTooLong,
+    };
+  }
+  const showdownUsername =
+    rawShowdownUsername === "" ? null : rawShowdownUsername;
+
+  const notifyPredictions = isFormData
+    ? parseFormCheckbox(input, "notifyPredictions")
+    : typeof input?.notifyPredictions === "boolean"
+      ? input.notifyPredictions
+      : true;
+  const notifyTransactions = isFormData
+    ? parseFormCheckbox(input, "notifyTransactions")
+    : typeof input?.notifyTransactions === "boolean"
+      ? input.notifyTransactions
+      : true;
+
+  const rawFavoriteCoachId = isFormData
+    ? parseFormOptionalCoachId(input)
+    : input?.favoriteCoachId;
+  if (rawFavoriteCoachId === "invalid") {
+    return {
+      ok: false,
+      error: fr.account.errors.favoriteCoachInvalid,
+    };
+  }
   let favoriteCoachId: number | null = null;
 
   try {
@@ -76,7 +156,10 @@ export async function updateProfileAction(input: {
       displayName,
       bio,
       favoritePokemon,
-      favoriteCoachId
+      favoriteCoachId,
+      showdownUsername,
+      notifyPredictions,
+      notifyTransactions
     );
     revalidatePath("/compte");
     revalidatePath("/admin");

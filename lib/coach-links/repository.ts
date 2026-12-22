@@ -36,6 +36,8 @@ function mapRowToCoachLink(row: any): CoachLink {
 }
 
 export async function listCoachLinksForUser(userId: string): Promise<CoachLink[]> {
+  if (!process.env.DATABASE_URL) return [];
+
   const db = getDb();
   const result = await db.query<any>(
     `SELECT id, user_id, coach_id, discord_account_id, status, requested_at, reviewed_by, reviewed_at

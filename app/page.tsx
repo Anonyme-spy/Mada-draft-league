@@ -1,19 +1,95 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Megaphone, Sparkles, Trophy } from "lucide-react";
 import { MatchCard } from "@/components/league/MatchCard";
 import { StandingsTable } from "@/components/league/StandingsTable";
 import { CoachAvatar } from "@/components/league/CoachAvatar";
 import { Scoreboard } from "@/components/league/Scoreboard";
 import { fr } from "@/lib/i18n/fr";
+import {
+  listAnnouncements,
+  type AnnouncementCategory,
+} from "@/lib/league/announcements";
 import { getLeagueData } from "@/lib/league/data";
+import { getDraftState, type DraftStatus } from "@/lib/league/draft-state";
+import {
+  applyMatchOverrides,
+  listMatchResultOverrides,
+} from "@/lib/league/match-overrides";
+import { getPredictionState } from "@/lib/league/predictions";
+import { computeWeeklyStandings } from "@/lib/league/standings";
+import { listKickoffs } from "@/lib/predictions/repository";
+import { formatAntananarivoDisplay } from "@/lib/time/antananarivo";
+
+export const dynamic = "force-dynamic";
+
+const DRAFT_STATUS_LABELS: Record<DraftStatus, string> = {
+  upcoming: "À venir",
+  live: "En direct",
+  paused: "En pause",
+  completed: "Terminé",
+};
+
+const DRAFT_STATUS_BADGE: Record<DraftStatus, string> = {
+  upcoming: "border-outline-subtle bg-surface-elevated text-on-surface-muted",
+  live: "border-success/40 bg-success-container text-on-success-container",
+  paused:
+    "border-on-primary-container/35 bg-primary-container/50 text-on-primary-container",
+  completed: "border-outline-subtle bg-surface-elevated text-on-surface-card",
+};
+
+const ANNOUNCEMENT_CATEGORY_META: Record<
+  AnnouncementCategory,
+  { label: string; cls: string }
+> = {
+  info: {
+    label: "Info",
+    cls: "border-outline-subtle bg-surface-elevated text-on-surface-muted",
+  },
+  urgent: {
+    label: "Urgent",
+    cls: "border-error/40 bg-error-container text-on-error-container",
+  },
+  draft: {
+    label: "Draft",
+    cls: "border-on-primary-container/35 bg-primary-container/50 text-on-primary-container",
+  },
+  match: {
+    label: "Match",
+    cls: "border-success/40 bg-success-container text-on-success-container",
+  },
+};
 
 export default async function HomePage() {
-  const data = await getLeagueData();
-  const coachMap = new Map(data.coaches.map((c) => [c.id, c]));
+  const [data, announcements, draftState, overrides, kickoffs] =
+    await Promise.all([
+      getLeagueData(),
+      listAnnouncements(3),
+      getDraftState(),
+      listMatchResultOverrides(),
+      listKickoffs(),
+    ]);
 
-  const currentMatches = data.matches.filter((m) => m.week === data.currentWeek);
-  const top3Rows = (data.weeklyStandings[String(data.currentWeek)] ?? []).slice(0, 3);
+  const coachMap = new Map(data.coaches.map((c) => [c.id, c]));
+  const matches = applyMatchOverrides(data.matches, overrides);
+  const currentMatches = matches.filter((m) => m.week === data.currentWeek);
+  const weeklyStandings =
+    overrides.size > 0
+      ? computeWeeklyStandings(data.coaches, matches, data.league.weeks)
+      : data.weeklyStandings;
+  const top5Rows = (weeklyStandings[String(data.currentWeek)] ?? []).slice(0, 5);
   const latestTransactions = data.transactions.slice(-5).reverse();
+
+  const now = new Date();
+  const openMatchesCount = currentMatches.filter(
+    (m) =>
+      coachMap.has(m.coachAId) &&
+      coachMap.has(m.coachBId) &&
+      getPredictionState(m, kickoffs.get(m.id) ?? null, now) === "open"
+  ).length;
+  const activeDraftCoach =
+    draftState.currentCoachId !== null
+      ? coachMap.get(draftState.currentCoachId)
+      : undefined;
 
   return (
     <div className="space-y-8">
@@ -24,6 +100,56 @@ export default async function HomePage() {
         matches={currentMatches}
         coachMap={coachMap}
       />
+
+      {/* Statut du Draft & Pronostics */}
+      <section aria-label="Statut du Draft et Pronostics" className="grid gap-3 sm:grid-cols-2">
+        <Link
+          href="/draft"
+          className="card-interactive flex items-center justify-between gap-4 rounded-2xl border border-outline-subtle bg-surface-card p-4"
+        >
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <span className="font-display text-sm font-bold uppercase tracking-wide text-on-surface">
+                Statut du Draft
+              </span>
+              <span
+                className={`inline-flex rounded-full border px-2 py-0.5 text-[11px] font-bold ${DRAFT_STATUS_BADGE[draftState.status]}`}
+              >
+                {DRAFT_STATUS_LABELS[draftState.status]}
+              </span>
+            </div>
+            <p className="truncate text-xs text-on-surface-muted">
+              {draftState.status === "live" || draftState.status === "paused"
+                ? `Round ${draftState.currentRound} · Pick ${draftState.currentPick}${activeDraftCoach ? ` — ${activeDraftCoach.name}` : ""}`
+                : draftState.status === "completed"
+                  ? `${data.picks.length} picks enregistrés`
+                  : "En attente du lancement du draft"}
+            </p>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
+        </Link>
+
+        <Link
+          href="/pronostics"
+          className="card-interactive flex items-center justify-between gap-4 rounded-2xl border border-outline-subtle bg-surface-card p-4"
+        >
+          <div className="min-w-0 space-y-1">
+            <div className="flex items-center gap-2">
+              <Trophy className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+              <span className="font-display text-sm font-bold uppercase tracking-wide text-on-surface">
+                Pronostics · Semaine {data.currentWeek}
+              </span>
+            </div>
+            <p className="truncate text-xs text-on-surface-muted">
+              {openMatchesCount > 0
+                ? `${openMatchesCount} ${openMatchesCount > 1 ? "matchs ouverts" : "match ouvert"} aux pronostics`
+                : "Aucun match ouvert cette semaine"}
+            </p>
+          </div>
+          <ArrowRight className="h-4 w-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
+        </Link>
+      </section>
 
       {/* Current Week Matches */}
       <section className="space-y-4">
@@ -57,12 +183,12 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Top 3 Standings + Latest Transactions */}
+      {/* Top 5 Standings + Latest Transactions */}
       <div className="grid gap-6 lg:grid-cols-5">
         <section className="space-y-3 lg:col-span-3">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl font-bold text-on-background">
-              {fr.home.top3Title}
+              Classement — Top 5
             </h2>
             <Link
               href="/classement"
@@ -72,7 +198,7 @@ export default async function HomePage() {
               <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
-          <StandingsTable rows={top3Rows} coachMap={coachMap} compact />
+          <StandingsTable rows={top5Rows} coachMap={coachMap} compact />
         </section>
 
         <section className="space-y-3 lg:col-span-2">
@@ -129,6 +255,55 @@ export default async function HomePage() {
           </div>
         </section>
       </div>
+
+      {/* Annonces de la ligue */}
+      <section className="space-y-3">
+        <div className="flex items-center gap-2">
+          <Megaphone className="h-5 w-5 text-primary" aria-hidden="true" />
+          <h2 className="font-display text-xl font-bold text-on-background">
+            Annonces de la ligue
+          </h2>
+        </div>
+
+        {announcements.length === 0 ? (
+          <div className="rounded-2xl border border-outline-subtle bg-surface-card p-5 text-sm text-on-surface-muted">
+            Aucune annonce publiée pour le moment.
+          </div>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-3">
+            {announcements.map((announcement) => {
+              const cat =
+                ANNOUNCEMENT_CATEGORY_META[announcement.category] ??
+                ANNOUNCEMENT_CATEGORY_META.info;
+              return (
+                <article
+                  key={announcement.id}
+                  className="flex flex-col justify-between gap-3 rounded-2xl border border-outline-subtle bg-surface-card p-4"
+                >
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${cat.cls}`}
+                      >
+                        {cat.label}
+                      </span>
+                      <span className="font-mono text-[11px] tabular-nums text-on-surface-muted">
+                        {formatAntananarivoDisplay(announcement.createdAt)}
+                      </span>
+                    </div>
+                    <h3 className="font-display text-base font-bold text-on-surface">
+                      {announcement.title}
+                    </h3>
+                    <p className="whitespace-pre-line text-xs leading-relaxed text-on-surface-muted">
+                      {announcement.body}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

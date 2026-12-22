@@ -1,11 +1,28 @@
 import type { Metadata } from "next";
 import { forbidden, redirect } from "next/navigation";
 import { CalendarClock, CheckCircle2, Clock } from "lucide-react";
+import {
+  AnnouncementForm,
+  DeleteAnnouncementButton,
+} from "@/components/admin/AnnouncementPanel";
 import { CoachLinkActionButtons } from "@/components/admin/CoachLinkActionButtons";
+import { DraftControlForm } from "@/components/admin/DraftControlForm";
 import { KickoffEditor } from "@/components/admin/KickoffEditor";
+import {
+  MatchResultForm,
+  type AdminMatchOption,
+} from "@/components/admin/MatchResultForm";
 import { RefreshDataButton } from "@/components/admin/RefreshDataButton";
+import { TransactionProposalButtons } from "@/components/admin/TransactionProposalButtons";
 import { getSessionUser, isAdminSessionUser } from "@/lib/auth/session";
 import { getLeagueData } from "@/lib/league/data";
+import {
+  listAnnouncements,
+  type AnnouncementCategory,
+} from "@/lib/league/announcements";
+import { getDraftState } from "@/lib/league/draft-state";
+import { listMatchResultOverrides } from "@/lib/league/match-overrides";
+import { listTransactionProposals } from "@/lib/league/transactions-repo";
 import { listKickoffs } from "@/lib/predictions/repository";
 import { listCoachLinksForAdmin } from "@/lib/coach-links/repository";
 import {
@@ -13,6 +30,14 @@ import {
   formatAntananarivoInput,
 } from "@/lib/time/antananarivo";
 import { fr } from "@/lib/i18n/fr";
+
+const ANNOUNCEMENT_BADGE_STYLES: Record<AnnouncementCategory, string> = {
+  info: "border-outline-subtle bg-surface-elevated text-on-surface-card",
+  urgent: "border-error/40 bg-error-container text-on-error-container",
+  draft:
+    "border-on-primary-container/35 bg-primary-container/50 text-on-primary-container",
+  match: "border-success/40 bg-success-container text-on-success-container",
+};
 
 export const dynamic = "force-dynamic";
 
@@ -31,10 +56,22 @@ export default async function AdminPage() {
     forbidden();
   }
 
-  const [data, kickoffs, links] = await Promise.all([
+  const [
+    data,
+    kickoffs,
+    links,
+    proposals,
+    matchOverrides,
+    draftState,
+    announcements,
+  ] = await Promise.all([
     getLeagueData(),
     listKickoffs(),
     listCoachLinksForAdmin(),
+    listTransactionProposals(),
+    listMatchResultOverrides(),
+    getDraftState(),
+    listAnnouncements(10),
   ]);
 
   const coachMap = new Map(data.coaches.map((c) => [c.id, c]));
@@ -42,6 +79,36 @@ export default async function AdminPage() {
     .filter((m) => m.status === "scheduled")
     .sort((a, b) => a.week - b.week || a.id.localeCompare(b.id));
 
+  const matchOptions: AdminMatchOption[] = [...data.matches]
+    .sort((a, b) => {
+      if (a.status === "scheduled" && b.status !== "scheduled") return -1;
+      if (a.status !== "scheduled" && b.status === "scheduled") return 1;
+      return a.week - b.week || a.id.localeCompare(b.id);
+    })
+    .map((m) => {
+      const coachA = coachMap.get(m.coachAId);
+      const coachB = coachMap.get(m.coachBId);
+      const override = matchOverrides.get(m.id);
+      const scoreA = override?.scoreA ?? m.scoreA;
+      const scoreB = override?.scoreB ?? m.scoreB;
+      const diffA = override?.diffA ?? m.diffA;
+      const statusTag =
+        override || m.status === "played"
+          ? scoreA !== undefined && scoreB !== undefined
+            ? ` (${scoreA}-${scoreB})`
+            : ""
+          : ` (${fr.matches.scheduled})`;
+      return {
+        id: m.id,
+        label: `${fr.predictions.weekN(m.week)} — ${coachA?.name ?? `#${m.coachAId}`} ${fr.matches.vs} ${coachB?.name ?? `#${m.coachBId}`}${statusTag}`,
+        scoreA,
+        scoreB,
+        diffA,
+        replayUrl: override?.replayUrl ?? null,
+      };
+    });
+
+  const pendingProposals = proposals.filter((p) => p.status === "pending");
   const pendingLinks = links.filter((l) => l.status === "pending");
   const approvedLinks = links.filter((l) => l.status === "approved");
 
@@ -150,6 +217,152 @@ export default async function AdminPage() {
           </span>
         </div>
       </div>
+
+      {/* Transactions à arbitrer */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <h2 className="font-display text-lg font-bold text-on-background">
+            {fr.admin.transactionsTitle}
+          </h2>
+          <span className="font-mono text-xs tabular-nums text-on-surface-muted">
+            {pendingProposals.length}
+          </span>
+        </div>
+
+        {pendingProposals.length === 0 ? (
+          <p className="rounded-2xl border border-outline-subtle bg-surface-card px-4 py-5 text-sm text-on-surface-muted">
+            {fr.admin.noPendingTransactions}
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {pendingProposals.map((proposal) => {
+              const coach = coachMap.get(proposal.coachId);
+              const otherCoach =
+                proposal.otherCoachId !== null
+                  ? coachMap.get(proposal.otherCoachId)
+                  : undefined;
+              const isTrade = proposal.type === "trade";
+              return (
+                <div
+                  key={proposal.id}
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-outline-subtle bg-surface-card p-4"
+                >
+                  <div className="min-w-0 space-y-1.5 text-sm">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="rounded-full border border-on-primary-container/35 bg-primary-container/50 px-2.5 py-0.5 text-[11px] font-bold text-on-primary-container">
+                        {isTrade
+                          ? fr.admin.transactionTrade
+                          : fr.admin.transactionFreeAgency}
+                      </span>
+                      <p className="font-semibold text-on-background">
+                        {coach?.name ?? `#${proposal.coachId}`}
+                        {isTrade && proposal.otherCoachId !== null
+                          ? ` ↔ ${otherCoach?.name ?? `#${proposal.otherCoachId}`}`
+                          : ""}
+                      </p>
+                    </div>
+                    <p className="text-xs text-on-surface-card">
+                      <span className="text-on-surface-muted">
+                        {fr.transactions.outLabel} :
+                      </span>{" "}
+                      <span className="font-semibold">{proposal.pokemonOut}</span>
+                      {" · "}
+                      <span className="text-on-surface-muted">
+                        {fr.transactions.inLabel} :
+                      </span>{" "}
+                      <span className="font-semibold">{proposal.pokemonIn}</span>
+                    </p>
+                    {proposal.notes && (
+                      <p className="text-xs text-on-surface-muted">
+                        {proposal.notes}
+                      </p>
+                    )}
+                    <p className="text-[11px] tabular-nums text-on-surface-muted">
+                      {formatAntananarivoDisplay(proposal.createdAt)}
+                    </p>
+                  </div>
+                  <TransactionProposalButtons proposalId={proposal.id} />
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </section>
+
+      {/* Saisir un résultat officiel */}
+      <section className="space-y-3">
+        <div>
+          <h2 className="font-display text-lg font-bold text-on-background">
+            {fr.admin.matchResultTitle}
+          </h2>
+          <p className="mt-0.5 text-xs text-on-surface-muted">
+            {fr.admin.matchResultHint}
+          </p>
+        </div>
+        <MatchResultForm matches={matchOptions} />
+      </section>
+
+      {/* Contrôle du Draft */}
+      <section className="space-y-3">
+        <h2 className="font-display text-lg font-bold text-on-background">
+          {fr.admin.draftControlTitle}
+        </h2>
+        <DraftControlForm
+          initialStatus={draftState.status}
+          initialRound={draftState.currentRound}
+          initialPick={draftState.currentPick}
+          initialCoachId={draftState.currentCoachId}
+          coaches={data.coaches.map((c) => ({
+            id: c.id,
+            name: c.name,
+            teamName: c.teamName,
+          }))}
+        />
+      </section>
+
+      {/* Publier une annonce */}
+      <section className="space-y-3">
+        <h2 className="font-display text-lg font-bold text-on-background">
+          {fr.admin.announcementsTitle}
+        </h2>
+        <AnnouncementForm />
+        {announcements.length === 0 ? (
+          <p className="rounded-2xl border border-outline-subtle bg-surface-card px-4 py-5 text-sm text-on-surface-muted">
+            {fr.admin.noAnnouncements}
+          </p>
+        ) : (
+          <div className="space-y-2.5">
+            {announcements.map((item) => (
+              <div
+                key={item.id}
+                className="flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-outline-subtle bg-surface-card p-4"
+              >
+                <div className="min-w-0 flex-1 space-y-1 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[11px] font-bold ${
+                        ANNOUNCEMENT_BADGE_STYLES[item.category]
+                      }`}
+                    >
+                      {fr.admin.announcementCategories[item.category]}
+                    </span>
+                    <p className="font-semibold text-on-background">
+                      {item.title}
+                    </p>
+                  </div>
+                  <p className="whitespace-pre-line text-xs text-on-surface-card">
+                    {item.body}
+                  </p>
+                  <p className="text-[11px] tabular-nums text-on-surface-muted">
+                    {formatAntananarivoDisplay(item.createdAt)}
+                  </p>
+                </div>
+                <DeleteAnnouncementButton announcementId={item.id} />
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
 
       {/* Horaires des matchs */}
       <section className="space-y-3">

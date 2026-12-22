@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Check } from "lucide-react";
+import { Check, Trophy } from "lucide-react";
 import { CoachAvatar } from "@/components/league/CoachAvatar";
 import { PredictionPicker } from "@/components/predictions/PredictionPicker";
 import { getSessionUser } from "@/lib/auth/session";
 import { getLeagueData } from "@/lib/league/data";
+import {
+  applyMatchOverrides,
+  listMatchResultOverrides,
+} from "@/lib/league/match-overrides";
+import { computePredictionLeaderboard } from "@/lib/league/prediction-leaderboard";
 import {
   getPredictionState,
   summarizePredictions,
@@ -13,6 +18,7 @@ import {
   listKickoffs,
   listPredictionsForMatches,
 } from "@/lib/predictions/repository";
+import { listAllProfileNames } from "@/lib/profiles/repository";
 import { formatAntananarivoDisplay } from "@/lib/time/antananarivo";
 import { fr } from "@/lib/i18n/fr";
 import type { Coach } from "@/lib/sheet/schemas";
@@ -39,10 +45,12 @@ export default async function PronosticsPage() {
   const coachMap = new Map<number, Coach>(data.coaches.map((c) => [c.id, c]));
   const matchKeys = data.matches.map((m) => m.id);
 
-  const [user, kickoffs, predictions] = await Promise.all([
+  const [user, kickoffs, predictions, overrides, profiles] = await Promise.all([
     getSessionUser(),
     listKickoffs(),
     listPredictionsForMatches(matchKeys),
+    listMatchResultOverrides(),
+    listAllProfileNames(),
   ]);
 
   const predictionsByMatch = new Map<string, typeof predictions>();
@@ -52,9 +60,23 @@ export default async function PronosticsPage() {
     predictionsByMatch.set(prediction.matchKey, list);
   }
 
-  const validMatches = data.matches.filter(
+  const matches = applyMatchOverrides(data.matches, overrides);
+  const validMatches = matches.filter(
     (m) => coachMap.has(m.coachAId) && coachMap.has(m.coachBId)
   );
+  const leaderboard = computePredictionLeaderboard(
+    predictions,
+    validMatches,
+    profiles
+  );
+  const topLeaderboard = leaderboard.slice(0, 10);
+  const userRankIndex = user
+    ? leaderboard.findIndex((entry) => entry.userId === user.id)
+    : -1;
+  const userEntryOutsideTop =
+    userRankIndex >= 10
+      ? { rank: userRankIndex + 1, entry: leaderboard[userRankIndex] }
+      : null;
   const weeks = Array.from(new Set(validMatches.map((m) => m.week))).sort(
     (a, b) => a - b
   );
@@ -93,6 +115,100 @@ export default async function PronosticsPage() {
           </span>
         </div>
       </div>
+
+      {/* Classement pronos */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Trophy className="h-5 w-5 text-primary" aria-hidden="true" />
+            <h2 className="font-display text-lg font-bold text-on-background">
+              Classement pronos
+            </h2>
+          </div>
+          {leaderboard.length > 0 && (
+            <span className="text-xs font-medium text-on-surface-muted tabular-nums">
+              {leaderboard.length} participant{leaderboard.length > 1 ? "s" : ""}
+            </span>
+          )}
+        </div>
+
+        {leaderboard.length === 0 ? (
+          <div className="rounded-2xl border border-outline-subtle bg-surface-card px-4 py-4 text-sm text-on-surface-muted">
+            Aucun pronostic évalué sur un match terminé pour le moment.
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-outline-subtle bg-surface-card">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-outline-subtle bg-surface-muted/80 text-[11px] font-semibold uppercase tracking-wider text-on-surface-muted">
+                    <th className="w-12 px-3 py-2.5 text-center">#</th>
+                    <th className="px-3 py-2.5">Pronostiqueur</th>
+                    <th className="px-3 py-2.5 text-right">Points</th>
+                    <th className="px-3 py-2.5 text-right">Pronos</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-subtle/70">
+                  {topLeaderboard.map((entry, index) => {
+                    const isCurrentUser = Boolean(user && entry.userId === user.id);
+                    return (
+                      <tr
+                        key={entry.userId}
+                        className={
+                          isCurrentUser
+                            ? "bg-primary-container/35"
+                            : "hover:bg-surface-elevated/40"
+                        }
+                      >
+                        <td className="px-3 py-2.5 text-center font-mono text-xs font-bold tabular-nums text-primary">
+                          {index + 1}
+                        </td>
+                        <td className="px-3 py-2.5 font-medium text-on-surface">
+                          <span className="inline-flex items-center gap-2">
+                            <span>{entry.displayName}</span>
+                            {isCurrentUser && (
+                              <span className="rounded-full border border-on-primary-container/35 bg-primary-container/60 px-2 py-0.5 text-[10px] font-bold text-on-primary-container">
+                                Vous
+                              </span>
+                            )}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono text-xs font-bold tabular-nums text-primary sm:text-sm">
+                          {entry.points}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-on-surface-muted">
+                          {entry.total}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {userEntryOutsideTop && (
+                    <tr className="border-t-2 border-outline bg-primary-container/35">
+                      <td className="px-3 py-2.5 text-center font-mono text-xs font-bold tabular-nums text-primary">
+                        {userEntryOutsideTop.rank}
+                      </td>
+                      <td className="px-3 py-2.5 font-medium text-on-surface">
+                        <span className="inline-flex items-center gap-2">
+                          <span>{userEntryOutsideTop.entry.displayName}</span>
+                          <span className="rounded-full border border-on-primary-container/35 bg-primary-container/60 px-2 py-0.5 text-[10px] font-bold text-on-primary-container">
+                            Vous
+                          </span>
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono text-xs font-bold tabular-nums text-primary sm:text-sm">
+                        {userEntryOutsideTop.entry.points}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-on-surface-muted">
+                        {userEntryOutsideTop.entry.total}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </section>
 
       {weeks.length > 1 && (
         <nav

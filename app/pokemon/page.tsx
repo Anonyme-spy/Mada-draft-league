@@ -37,6 +37,7 @@ export default async function PokemonPage() {
         kills: stat?.kills ?? 0,
         deaths: stat?.deaths ?? 0,
         diff: stat?.diff ?? 0,
+        baseStats: pick.pokemon.baseStats,
       });
     }
   }

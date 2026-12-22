@@ -18,6 +18,17 @@ import {
   rejectCoachLink,
   revokeCoachLink,
 } from "@/lib/coach-links/repository";
+import { reviewTransactionProposal } from "@/lib/league/transactions-repo";
+import { upsertMatchResultOverride } from "@/lib/league/match-overrides";
+import {
+  upsertDraftState,
+  type DraftStatus,
+} from "@/lib/league/draft-state";
+import {
+  createAnnouncement,
+  deleteAnnouncement,
+  type AnnouncementCategory,
+} from "@/lib/league/announcements";
 import type { ActionResult } from "@/lib/actions/types";
 import { fr } from "@/lib/i18n/fr";
 
@@ -184,6 +195,252 @@ export async function refreshLeagueDataAction(): Promise<ActionResult> {
     return { ok: true };
   } catch (error) {
     console.error("refreshLeagueDataAction error:", error);
+    return { ok: false, error: fr.admin.errors.generic };
+  }
+}
+
+export async function reviewTransactionAction(
+  id: number,
+  status: "approved" | "rejected"
+): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  if (!admin) {
+    return { ok: false, error: fr.admin.errors.accessDenied };
+  }
+  if (
+    !Number.isInteger(id) ||
+    id <= 0 ||
+    (status !== "approved" && status !== "rejected")
+  ) {
+    return { ok: false, error: fr.admin.errors.transactionNotFound };
+  }
+
+  try {
+    const updated = await reviewTransactionProposal({
+      id,
+      status,
+      reviewedBy: admin.email,
+    });
+    if (!updated) {
+      return { ok: false, error: fr.admin.errors.transactionNotFound };
+    }
+    revalidatePath("/admin");
+    revalidatePath("/transactions");
+    return { ok: true };
+  } catch (error) {
+    console.error("reviewTransactionAction error:", error);
+    return { ok: false, error: fr.admin.errors.generic };
+  }
+}
+
+function normalizeReplayUrl(raw?: string | null): string | null | "invalid" {
+  const trimmed = typeof raw === "string" ? raw.trim() : "";
+  if (!trimmed) return null;
+  try {
+    const url = new URL(trimmed);
+    if (url.protocol !== "http:" && url.protocol !== "https:") {
+      return "invalid";
+    }
+    return url.toString();
+  } catch {
+    return "invalid";
+  }
+}
+
+export async function publishMatchResultAction(input: {
+  matchKey: string;
+  scoreA: number;
+  scoreB: number;
+  diffA: number;
+  replayUrl?: string | null;
+}): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  if (!admin) {
+    return { ok: false, error: fr.admin.errors.accessDenied };
+  }
+
+  const matchKey = typeof input?.matchKey === "string" ? input.matchKey.trim() : "";
+  if (!matchKey) {
+    return { ok: false, error: fr.admin.errors.matchNotFound };
+  }
+  if (
+    !Number.isInteger(input?.scoreA) ||
+    input.scoreA < 0 ||
+    !Number.isInteger(input?.scoreB) ||
+    input.scoreB < 0
+  ) {
+    return { ok: false, error: fr.admin.errors.invalidScore };
+  }
+  if (!Number.isInteger(input?.diffA)) {
+    return { ok: false, error: fr.admin.errors.invalidDiff };
+  }
+
+  const replayUrl = normalizeReplayUrl(input?.replayUrl);
+  if (replayUrl === "invalid") {
+    return { ok: false, error: fr.admin.errors.invalidReplayUrl };
+  }
+
+  try {
+    const data = await getLeagueData();
+    if (!data.matches.some((m) => m.id === matchKey)) {
+      return { ok: false, error: fr.admin.errors.matchNotFound };
+    }
+
+    await upsertMatchResultOverride({
+      matchKey,
+      scoreA: input.scoreA,
+      scoreB: input.scoreB,
+      diffA: input.diffA,
+      replayUrl,
+      updatedBy: admin.email,
+    });
+    revalidatePath("/");
+    revalidatePath("/matchs");
+    revalidatePath("/classement");
+    revalidatePath("/pronostics");
+    revalidatePath("/admin");
+    return { ok: true };
+  } catch (error) {
+    console.error("publishMatchResultAction error:", error);
+    return { ok: false, error: fr.admin.errors.generic };
+  }
+}
+
+const VALID_DRAFT_STATUSES = new Set<DraftStatus>([
+  "upcoming",
+  "live",
+  "paused",
+  "completed",
+]);
+
+export async function updateDraftStateAction(input: {
+  status: DraftStatus;
+  currentRound: number;
+  currentPick: number;
+  currentCoachId: number | null;
+}): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  if (!admin) {
+    return { ok: false, error: fr.admin.errors.accessDenied };
+  }
+
+  if (
+    !VALID_DRAFT_STATUSES.has(input?.status) ||
+    !Number.isInteger(input?.currentRound) ||
+    input.currentRound < 1 ||
+    !Number.isInteger(input?.currentPick) ||
+    input.currentPick < 1
+  ) {
+    return { ok: false, error: fr.admin.errors.invalidDraftState };
+  }
+
+  const currentCoachId = input?.currentCoachId ?? null;
+  if (
+    currentCoachId !== null &&
+    (!Number.isInteger(currentCoachId) || currentCoachId <= 0)
+  ) {
+    return { ok: false, error: fr.admin.errors.coachNotFound };
+  }
+
+  try {
+    if (currentCoachId !== null) {
+      const data = await getLeagueData();
+      if (!data.coaches.some((c) => c.id === currentCoachId)) {
+        return { ok: false, error: fr.admin.errors.coachNotFound };
+      }
+    }
+
+    await upsertDraftState({
+      status: input.status,
+      currentRound: input.currentRound,
+      currentPick: input.currentPick,
+      currentCoachId,
+      updatedBy: admin.email,
+    });
+    revalidatePath("/draft");
+    revalidatePath("/");
+    revalidatePath("/admin");
+    return { ok: true };
+  } catch (error) {
+    console.error("updateDraftStateAction error:", error);
+    return { ok: false, error: fr.admin.errors.generic };
+  }
+}
+
+const VALID_ANNOUNCEMENT_CATEGORIES = new Set<AnnouncementCategory>([
+  "info",
+  "urgent",
+  "draft",
+  "match",
+]);
+
+export async function createAnnouncementAction(input: {
+  title: string;
+  body: string;
+  category: AnnouncementCategory;
+}): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  if (!admin) {
+    return { ok: false, error: fr.admin.errors.accessDenied };
+  }
+
+  const title = typeof input?.title === "string" ? input.title.trim() : "";
+  if (!title) {
+    return { ok: false, error: fr.admin.errors.announcementTitleRequired };
+  }
+  if (title.length > 120) {
+    return { ok: false, error: fr.admin.errors.announcementTitleTooLong };
+  }
+
+  const body = typeof input?.body === "string" ? input.body.trim() : "";
+  if (!body) {
+    return { ok: false, error: fr.admin.errors.announcementBodyRequired };
+  }
+  if (body.length > 1000) {
+    return { ok: false, error: fr.admin.errors.announcementBodyTooLong };
+  }
+
+  if (!VALID_ANNOUNCEMENT_CATEGORIES.has(input?.category)) {
+    return { ok: false, error: fr.admin.errors.announcementCategoryInvalid };
+  }
+
+  try {
+    await createAnnouncement({
+      title,
+      body,
+      category: input.category,
+      createdBy: admin.email,
+    });
+    revalidatePath("/");
+    revalidatePath("/admin");
+    return { ok: true };
+  } catch (error) {
+    console.error("createAnnouncementAction error:", error);
+    return { ok: false, error: fr.admin.errors.generic };
+  }
+}
+
+export async function deleteAnnouncementAction(
+  id: number
+): Promise<ActionResult> {
+  const admin = await requireAdmin();
+  if (!admin) {
+    return { ok: false, error: fr.admin.errors.accessDenied };
+  }
+  if (!Number.isInteger(id) || id <= 0) {
+    return { ok: false, error: fr.admin.errors.announcementNotFound };
+  }
+
+  try {
+    const deleted = await deleteAnnouncement(id);
+    if (!deleted) {
+      return { ok: false, error: fr.admin.errors.announcementNotFound };
+    }
+    revalidatePath("/");
+    revalidatePath("/admin");
+    return { ok: true };
+  } catch (error) {
+    console.error("deleteAnnouncementAction error:", error);
     return { ok: false, error: fr.admin.errors.generic };
   }
 }

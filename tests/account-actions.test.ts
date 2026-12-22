@@ -53,6 +53,9 @@ describe("updateProfileAction", () => {
       bio: "  Hello there  ",
       favoritePokemon: "  Pikachu  ",
       favoriteCoachId: 7,
+      showdownUsername: "  AshKetchum  ",
+      notifyPredictions: false,
+      notifyTransactions: true,
     });
 
     expect(result).toEqual({ ok: true });
@@ -61,7 +64,10 @@ describe("updateProfileAction", () => {
       "New Name",
       "Hello there",
       "Pikachu",
-      7
+      7,
+      "AshKetchum",
+      false,
+      true
     );
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/compte");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin");
@@ -73,6 +79,7 @@ describe("updateProfileAction", () => {
       bio: "   ",
       favoritePokemon: " ",
       favoriteCoachId: null,
+      showdownUsername: " ",
     });
 
     expect(result).toEqual({ ok: true });
@@ -81,7 +88,10 @@ describe("updateProfileAction", () => {
       "Name",
       null,
       null,
-      null
+      null,
+      null,
+      true,
+      true
     );
     expect(mocks.getLeagueData).not.toHaveBeenCalled();
   });
@@ -128,5 +138,44 @@ describe("updateProfileAction", () => {
       ok: false,
       error: "Une erreur est survenue. Réessayez.",
     });
+  });
+
+  it("parses FormData checkboxes ('on', 'true', absent) and showdownUsername", async () => {
+    const fd = new FormData();
+    fd.set("displayName", "  Form User  ");
+    fd.set("bio", "  Bio text ");
+    fd.set("favoritePokemon", " Garchomp ");
+    fd.set("favoriteCoachId", "7");
+    fd.set("showdownUsername", "  MadaChamp  ");
+    fd.set("notifyPredictions", "on");
+    // notifyTransactions omitted (unchecked checkbox -> false)
+
+    const result = await updateProfileAction(fd);
+    expect(result).toEqual({ ok: true });
+    expect(mocks.updateProfile).toHaveBeenCalledWith(
+      "user-1",
+      "Form User",
+      "Bio text",
+      "Garchomp",
+      7,
+      "MadaChamp",
+      true,
+      false
+    );
+
+    const fd2 = new FormData();
+    fd2.set("displayName", "User 2");
+    fd2.set("notifyTransactions", "true");
+    expect(await updateProfileAction(fd2)).toEqual({ ok: true });
+    expect(mocks.updateProfile).toHaveBeenLastCalledWith(
+      "user-1",
+      "User 2",
+      null,
+      null,
+      null,
+      null,
+      false,
+      true
+    );
   });
 });

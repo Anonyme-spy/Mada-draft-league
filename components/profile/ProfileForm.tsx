@@ -2,13 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { Award, Sparkles, Trophy } from "lucide-react";
+import { Award, ShieldCheck, Sparkles, Trophy } from "lucide-react";
 import { updateProfileAction } from "@/app/actions/account";
 import { fr } from "@/lib/i18n/fr";
 
 const DISPLAY_NAME_MAX = 40;
 const BIO_MAX = 200;
 const FAVORITE_POKEMON_MAX = 60;
+const SHOWDOWN_USERNAME_MAX = 40;
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -23,19 +24,27 @@ export function ProfileForm({
   initialBio,
   initialFavoritePokemon,
   initialFavoriteCoachId,
+  initialShowdownUsername = "",
+  initialNotifyPredictions = true,
+  initialNotifyTransactions = true,
   coaches,
   userEmail,
   userImage,
   isApprovedCoach,
+  isAdmin = false,
 }: {
   initialDisplayName: string;
   initialBio: string;
   initialFavoritePokemon: string;
   initialFavoriteCoachId: number | null;
+  initialShowdownUsername?: string;
+  initialNotifyPredictions?: boolean;
+  initialNotifyTransactions?: boolean;
   coaches: { id: number; name: string; teamName: string }[];
   userEmail: string;
   userImage: string | null;
   isApprovedCoach: boolean;
+  isAdmin?: boolean;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -47,11 +56,23 @@ export function ProfileForm({
     initialFavoritePokemon
   );
   const [favoriteCoachId, setFavoriteCoachId] = useState(initialCoachValue);
+  const [showdownUsername, setShowdownUsername] = useState(
+    initialShowdownUsername
+  );
+  const [notifyPredictions, setNotifyPredictions] = useState(
+    initialNotifyPredictions
+  );
+  const [notifyTransactions, setNotifyTransactions] = useState(
+    initialNotifyTransactions
+  );
   const [savedSnapshot, setSavedSnapshot] = useState({
     displayName: initialDisplayName,
     bio: initialBio,
     favoritePokemon: initialFavoritePokemon,
     favoriteCoachId: initialCoachValue,
+    showdownUsername: initialShowdownUsername,
+    notifyPredictions: initialNotifyPredictions,
+    notifyTransactions: initialNotifyTransactions,
   });
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -60,7 +81,10 @@ export function ProfileForm({
     displayName !== savedSnapshot.displayName ||
     bio !== savedSnapshot.bio ||
     favoritePokemon !== savedSnapshot.favoritePokemon ||
-    favoriteCoachId !== savedSnapshot.favoriteCoachId;
+    favoriteCoachId !== savedSnapshot.favoriteCoachId ||
+    showdownUsername !== savedSnapshot.showdownUsername ||
+    notifyPredictions !== savedSnapshot.notifyPredictions ||
+    notifyTransactions !== savedSnapshot.notifyTransactions;
 
   function clearFeedback() {
     setError(null);
@@ -72,6 +96,9 @@ export function ProfileForm({
     setBio(savedSnapshot.bio);
     setFavoritePokemon(savedSnapshot.favoritePokemon);
     setFavoriteCoachId(savedSnapshot.favoriteCoachId);
+    setShowdownUsername(savedSnapshot.showdownUsername);
+    setNotifyPredictions(savedSnapshot.notifyPredictions);
+    setNotifyTransactions(savedSnapshot.notifyTransactions);
     clearFeedback();
   }
 
@@ -79,17 +106,11 @@ export function ProfileForm({
     event.preventDefault();
     clearFeedback();
 
-    const parsedFavoriteCoachId =
-      favoriteCoachId === "" ? null : Number.parseInt(favoriteCoachId, 10);
+    const formData = new FormData(event.currentTarget);
 
     startTransition(async () => {
       try {
-        const result = await updateProfileAction({
-          displayName,
-          bio,
-          favoritePokemon,
-          favoriteCoachId: parsedFavoriteCoachId,
-        });
+        const result = await updateProfileAction(formData);
         if (!result.ok) {
           setError(result.error);
           return;
@@ -100,10 +121,14 @@ export function ProfileForm({
           bio: bio.trim(),
           favoritePokemon: favoritePokemon.trim(),
           favoriteCoachId,
+          showdownUsername: showdownUsername.trim(),
+          notifyPredictions,
+          notifyTransactions,
         };
         setDisplayName(nextSnapshot.displayName);
         setBio(nextSnapshot.bio);
         setFavoritePokemon(nextSnapshot.favoritePokemon);
+        setShowdownUsername(nextSnapshot.showdownUsername);
         setSavedSnapshot(nextSnapshot);
         setSaved(true);
         router.refresh();
@@ -186,12 +211,23 @@ export function ProfileForm({
               )}
             </div>
           )}
-          {isApprovedCoach && (
-            <div className="pt-1">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-on-primary-container/35 bg-primary-container/50 px-2.5 py-0.5 text-xs font-bold text-on-primary-container">
-                <Award className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>{fr.account.coachStatusApproved}</span>
-              </span>
+          {(isApprovedCoach || isAdmin) && (
+            <div className="flex flex-wrap gap-1.5 pt-1 lg:justify-center">
+              {isApprovedCoach && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-on-primary-container/35 bg-primary-container/50 px-2.5 py-0.5 text-xs font-bold text-on-primary-container">
+                  <Award className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  <span>{fr.account.coachStatusApproved}</span>
+                </span>
+              )}
+              {isAdmin && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-outline bg-surface-elevated px-2.5 py-0.5 text-xs font-bold text-on-background">
+                  <ShieldCheck
+                    className="h-3.5 w-3.5 shrink-0 text-on-primary-container"
+                    aria-hidden="true"
+                  />
+                  <span>{fr.auth.admin}</span>
+                </span>
+              )}
             </div>
           )}
           <p className="pt-1 text-xs text-on-surface-muted">
@@ -214,6 +250,7 @@ export function ProfileForm({
             </div>
             <input
               id="profile-display-name"
+              name="displayName"
               type="text"
               value={displayName}
               onChange={(e) => {
@@ -240,6 +277,7 @@ export function ProfileForm({
             </div>
             <input
               id="profile-favorite-pokemon"
+              name="favoritePokemon"
               type="text"
               value={favoritePokemon}
               onChange={(e) => {
@@ -253,31 +291,64 @@ export function ProfileForm({
           </div>
         </div>
 
-        <div className="space-y-1.5">
-          <label htmlFor="profile-favorite-coach" className={labelClass}>
-            {fr.account.favoriteCoachLabel}
-          </label>
-          <select
-            id="profile-favorite-coach"
-            value={favoriteCoachId}
-            onChange={(e) => {
-              setFavoriteCoachId(e.target.value);
-              clearFeedback();
-            }}
-            className={inputClass}
-          >
-            <option value="">{fr.account.favoriteCoachNone}</option>
-            {!hasCurrentCoach && favoriteCoachId !== "" && (
-              <option value={favoriteCoachId}>
-                {fr.admin.coachLabel} #{favoriteCoachId}
-              </option>
-            )}
-            {coaches.map((coach) => (
-              <option key={coach.id} value={coach.id}>
-                {coach.name} — {coach.teamName}
-              </option>
-            ))}
-          </select>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-1.5">
+            <label htmlFor="profile-favorite-coach" className={labelClass}>
+              {fr.account.favoriteCoachLabel}
+            </label>
+            <select
+              id="profile-favorite-coach"
+              name="favoriteCoachId"
+              value={favoriteCoachId}
+              onChange={(e) => {
+                setFavoriteCoachId(e.target.value);
+                clearFeedback();
+              }}
+              className={inputClass}
+            >
+              <option value="">{fr.account.favoriteCoachNone}</option>
+              {!hasCurrentCoach && favoriteCoachId !== "" && (
+                <option value={favoriteCoachId}>
+                  {fr.admin.coachLabel} #{favoriteCoachId}
+                </option>
+              )}
+              {coaches.map((coach) => (
+                <option key={coach.id} value={coach.id}>
+                  {coach.name} — {coach.teamName}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between gap-2">
+              <label htmlFor="profile-showdown-username" className={labelClass}>
+                {fr.account.showdownUsernameLabel}
+              </label>
+              <span className={counterClass}>
+                {fr.account.charCount(
+                  showdownUsername.length,
+                  SHOWDOWN_USERNAME_MAX
+                )}
+              </span>
+            </div>
+            <input
+              id="profile-showdown-username"
+              name="showdownUsername"
+              type="text"
+              value={showdownUsername}
+              onChange={(e) => {
+                setShowdownUsername(e.target.value);
+                clearFeedback();
+              }}
+              maxLength={SHOWDOWN_USERNAME_MAX}
+              placeholder={fr.account.showdownUsernamePlaceholder}
+              className={inputClass}
+            />
+            <p className="text-xs text-on-surface-muted">
+              {fr.account.showdownUsernameHint}
+            </p>
+          </div>
         </div>
 
         <div className="space-y-1.5">
@@ -291,6 +362,7 @@ export function ProfileForm({
           </div>
           <textarea
             id="profile-bio"
+            name="bio"
             value={bio}
             onChange={(e) => {
               setBio(e.target.value);
@@ -301,6 +373,51 @@ export function ProfileForm({
             className={`${inputClass} resize-y`}
           />
         </div>
+
+        <fieldset className="space-y-2.5 rounded-xl border border-outline-subtle bg-surface-elevated/50 p-4">
+          <legend className={labelClass}>{fr.account.alertsTitle}</legend>
+          <label className="flex cursor-pointer items-start gap-3">
+            <input
+              type="checkbox"
+              name="notifyPredictions"
+              checked={notifyPredictions}
+              onChange={(e) => {
+                setNotifyPredictions(e.target.checked);
+                clearFeedback();
+              }}
+              className="mt-0.5 h-4 w-4 rounded border-outline accent-primary"
+            />
+            <span className="space-y-0.5 text-sm">
+              <span className="block font-semibold text-on-background">
+                {fr.account.notifyPredictionsLabel}
+              </span>
+              <span className="block text-xs text-on-surface-muted">
+                {fr.account.notifyPredictionsHint}
+              </span>
+            </span>
+          </label>
+
+          <label className="flex cursor-pointer items-start gap-3 border-t border-outline-subtle pt-2.5">
+            <input
+              type="checkbox"
+              name="notifyTransactions"
+              checked={notifyTransactions}
+              onChange={(e) => {
+                setNotifyTransactions(e.target.checked);
+                clearFeedback();
+              }}
+              className="mt-0.5 h-4 w-4 rounded border-outline accent-primary"
+            />
+            <span className="space-y-0.5 text-sm">
+              <span className="block font-semibold text-on-background">
+                {fr.account.notifyTransactionsLabel}
+              </span>
+              <span className="block text-xs text-on-surface-muted">
+                {fr.account.notifyTransactionsHint}
+              </span>
+            </span>
+          </label>
+        </fieldset>
 
         <div className="space-y-2" aria-live="polite">
           {error && (
