@@ -81,7 +81,7 @@ export function AppShell({
         <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-2 px-4 lg:px-5 xl:gap-4 xl:px-6">
           <Link href="/" className="flex shrink-0 items-center gap-2.5">
             <MdgCrest />
-            <span className="whitespace-nowrap font-display text-base font-bold uppercase leading-none max-[359px]:sr-only sm:text-xl">
+            <span className="whitespace-nowrap font-display text-sm font-bold uppercase leading-none max-[359px]:sr-only min-[390px]:text-base sm:text-xl">
               {fr.brand.name}
             </span>
           </Link>
