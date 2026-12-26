@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { getLinkedDiscordAccountId, getSessionUser } from "@/lib/auth/session";
 import { getLeagueData } from "@/lib/league/data";
 import { updateProfile } from "@/lib/profiles/repository";
-import { createCoachLinkRequest } from "@/lib/coach-links/repository";
+import {
+  approveCoachLink,
+  createCoachLinkRequest,
+} from "@/lib/coach-links/repository";
 import type { ActionResult } from "@/lib/actions/types";
 import { fr } from "@/lib/i18n/fr";
 
@@ -208,6 +211,19 @@ export async function requestCoachLinkAction(
             ? fr.account.errors.alreadyRequested
             : fr.account.errors.coachAlreadyLinked,
       };
+    }
+
+    if (coach.discordId && coach.discordId === discordAccountId && result.link?.id) {
+      const approval = await approveCoachLink(
+        result.link.id,
+        "discord-auto-verify"
+      );
+      if (!approval.ok) {
+        console.error(
+          "requestCoachLinkAction auto-approval failed:",
+          approval.error
+        );
+      }
     }
 
     revalidatePath("/compte");

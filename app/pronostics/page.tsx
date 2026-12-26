@@ -4,11 +4,7 @@ import { Check, Trophy } from "lucide-react";
 import { CoachAvatar } from "@/components/league/CoachAvatar";
 import { PredictionPicker } from "@/components/predictions/PredictionPicker";
 import { getSessionUser } from "@/lib/auth/session";
-import { getLeagueData } from "@/lib/league/data";
-import {
-  applyMatchOverrides,
-  listMatchResultOverrides,
-} from "@/lib/league/match-overrides";
+import { getEffectiveLeagueData } from "@/lib/league/data";
 import { computePredictionLeaderboard } from "@/lib/league/prediction-leaderboard";
 import {
   getPredictionState,
@@ -41,15 +37,14 @@ function stateBadgeClass(state: "open" | "locked" | "played"): string {
 }
 
 export default async function PronosticsPage() {
-  const data = await getLeagueData();
+  const data = await getEffectiveLeagueData();
   const coachMap = new Map<number, Coach>(data.coaches.map((c) => [c.id, c]));
   const matchKeys = data.matches.map((m) => m.id);
 
-  const [user, kickoffs, predictions, overrides, profiles] = await Promise.all([
+  const [user, kickoffs, predictions, profiles] = await Promise.all([
     getSessionUser(),
     listKickoffs(),
     listPredictionsForMatches(matchKeys),
-    listMatchResultOverrides(),
     listAllProfileNames(),
   ]);
 
@@ -60,7 +55,7 @@ export default async function PronosticsPage() {
     predictionsByMatch.set(prediction.matchKey, list);
   }
 
-  const matches = applyMatchOverrides(data.matches, overrides);
+  const matches = data.matches;
   const validMatches = matches.filter(
     (m) => coachMap.has(m.coachAId) && coachMap.has(m.coachBId)
   );

@@ -1,4 +1,9 @@
 import { unstable_cache } from "next/cache";
+import {
+  applyMatchOverrides,
+  listMatchResultOverrides,
+} from "@/lib/league/match-overrides";
+import { computeWeeklyStandings } from "@/lib/league/standings";
 import { fetchGoogleSheetGrid, fetchPublicXlsxGrid } from "@/lib/sheet/google-api";
 import { parseSheetGrid } from "@/lib/sheet/parser";
 import type { LeagueData } from "@/lib/sheet/schemas";
@@ -38,9 +43,34 @@ export const getLeagueData = unstable_cache(
   fetchAndParseLeagueData,
   ["mdg-dl-season-3-data"],
   {
-    // Keep the live sheet fresh: re-validate at most once a minute.
-    // Pages using this become ISR with the same period.
     revalidate: 60,
     tags: ["league-data"],
   }
 );
+
+/**
+ * Returns league data with admin match overrides applied and weekly standings recomputed.
+ */
+export async function getEffectiveLeagueData(): Promise<LeagueData> {
+  const [data, overrides] = await Promise.all([
+    getLeagueData(),
+    listMatchResultOverrides(),
+  ]);
+
+  if (overrides.size === 0) return data;
+
+  const matches = applyMatchOverrides(data.matches, overrides);
+  const weeklyStandings = computeWeeklyStandings(
+    data.coaches,
+    matches,
+    data.league.weeks
+  );
+  const firstOpenWeek = matches.find((m) => m.status === "scheduled")?.week;
+
+  return {
+    ...data,
+    matches,
+    weeklyStandings,
+    currentWeek: firstOpenWeek ?? data.league.weeks,
+  };
+}

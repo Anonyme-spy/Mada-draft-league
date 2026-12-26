@@ -1,3 +1,4 @@
+import { revalidateTag, unstable_cache } from "next/cache";
 import { getDb } from "@/lib/db/pool";
 
 export type PredictionRow = {
@@ -7,18 +8,26 @@ export type PredictionRow = {
   pickCoachId: number;
 };
 
-export async function listKickoffs(): Promise<Map<string, Date>> {
-  if (!process.env.DATABASE_URL) return new Map();
+const fetchKickoffsCached = unstable_cache(
+  async (): Promise<Array<[string, string]>> => {
+    if (!process.env.DATABASE_URL) return [];
 
-  const db = getDb();
-  const result = await db.query<{ match_key: string; kickoff_at: Date }>(
-    "SELECT match_key, kickoff_at FROM match_kickoffs"
-  );
-  const map = new Map<string, Date>();
-  for (const row of result.rows) {
-    map.set(row.match_key, row.kickoff_at);
-  }
-  return map;
+    const db = getDb();
+    const result = await db.query<{ match_key: string; kickoff_at: Date }>(
+      "SELECT match_key, kickoff_at FROM match_kickoffs"
+    );
+    return result.rows.map((row) => [
+      row.match_key,
+      new Date(row.kickoff_at).toISOString(),
+    ]);
+  },
+  ["mdg-dl-kickoffs"],
+  { revalidate: 60, tags: ["kickoffs"] }
+);
+
+export async function listKickoffs(): Promise<Map<string, Date>> {
+  const entries = await fetchKickoffsCached();
+  return new Map(entries.map(([k, v]) => [k, new Date(v)]));
 }
 
 export async function getKickoff(matchKey: string): Promise<Date | null> {
@@ -45,11 +54,17 @@ export async function upsertKickoff(
        updated_at = now()`,
     [matchKey, kickoffAt, updatedBy]
   );
+  try {
+    revalidateTag("kickoffs", { expire: 0 });
+  } catch {}
 }
 
 export async function deleteKickoff(matchKey: string): Promise<void> {
   const db = getDb();
   await db.query("DELETE FROM match_kickoffs WHERE match_key = $1", [matchKey]);
+  try {
+    revalidateTag("kickoffs", { expire: 0 });
+  } catch {}
 }
 
 export async function listPredictionsForMatches(

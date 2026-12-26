@@ -10,3 +10,4 @@ tsconfig.tsbuildinfo
 .neon
 graphify-out/
 .vercel
+.idea/

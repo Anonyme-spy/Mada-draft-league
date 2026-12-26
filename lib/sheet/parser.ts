@@ -4,6 +4,7 @@ import {
   LeagueDataSchema,
   type BaseStats,
   type Coach,
+  type DraftPoolEntry,
   type League,
   type LeagueData,
   type Match,
@@ -404,11 +405,49 @@ function parseMatchDetails(
   return details;
 }
 
+function parseDraftPool(grid: SheetGrid): DraftPoolEntry[] {
+  const setup = grid["Setup"];
+  if (!setup) return [];
+  const pool: DraftPoolEntry[] = [];
+  for (let r = 4; r < setup.length; r += 1) {
+    const cost = asInt(cell(setup, r, 14)); // col O
+    const rawName = asString(cell(setup, r, 15)); // col P
+    if (cost === undefined || !rawName) continue;
+    pool.push({
+      pokemon: parsePokemonName(rawName).displayName,
+      cost,
+    });
+  }
+  return pool;
+}
+
+function attachDiscordIds(grid: SheetGrid, coaches: Coach[]): void {
+  const dataTab = grid["Data"];
+  if (!dataTab) return;
+  const coachByName = new Map(coaches.map((c) => [c.name.toLowerCase(), c]));
+  const coachById = new Map(coaches.map((c) => [c.id, c]));
+
+  for (let r = 22; r < Math.min(dataTab.length, 45); r += 1) {
+    const id = asInt(cell(dataTab, r, 1));
+    const name = asString(cell(dataTab, r, 2));
+    const discordRaw = asString(cell(dataTab, r, 3));
+    if (!discordRaw || !/^\d{15,22}$/.test(discordRaw)) continue;
+    const coach =
+      (name ? coachByName.get(name.toLowerCase()) : undefined) ??
+      (id ? coachById.get(id) : undefined);
+    if (coach) {
+      coach.discordId = discordRaw;
+    }
+  }
+}
+
 export function parseSheetGrid(
   grid: SheetGrid,
   source: "google-sheets" | "fixture"
 ): LeagueData {
   const { league, coaches } = parseSetup(grid);
+  attachDiscordIds(grid, coaches);
+  const draftPool = parseDraftPool(grid);
   const coachByName = new Map<string, Coach>(
     coaches.map((c) => [c.name.toLowerCase(), c])
   );
@@ -445,6 +484,7 @@ export function parseSheetGrid(
     league,
     currentWeek,
     coaches,
+    draftPool,
     picks,
     rosters,
     droppedByCoach,

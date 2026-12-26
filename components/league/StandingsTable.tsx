@@ -56,14 +56,21 @@ export function StandingsTable({
     <div className="overflow-hidden rounded-2xl border border-outline-subtle bg-surface-card">
       <div className="overflow-x-auto">
         <table className="w-full border-collapse text-left text-sm">
+          <caption className="sr-only">{fr.standings.title}</caption>
           <thead>
             <tr className="border-b border-outline-subtle bg-surface-muted/80 text-[11px] font-semibold uppercase tracking-wider text-on-surface-muted">
-              <th className="w-10 px-3 py-3 text-center">{fr.standings.columns.rank}</th>
-              <th className="px-3 py-3">{fr.standings.columns.team}</th>
-              <th className="px-3 py-3 text-center">{fr.standings.columns.record}</th>
-              <th className="px-3 py-3 text-right">{fr.standings.columns.diff}</th>
+              <th scope="col" className="w-10 px-3 py-3 text-center">{fr.standings.columns.rank}</th>
+              <th scope="col" className="px-3 py-3">{fr.standings.columns.team}</th>
+              <th scope="col" className="px-3 py-3 text-center">Pts</th>
+              <th scope="col" className="px-3 py-3 text-center">{fr.standings.columns.record}</th>
               {!compact && (
-                <th className="hidden px-3 py-3 text-right sm:table-cell">
+                <th scope="col" className="hidden px-3 py-3 text-center sm:table-cell">
+                  G
+                </th>
+              )}
+              <th scope="col" className="px-3 py-3 text-right">{fr.standings.columns.diff}</th>
+              {!compact && (
+                <th scope="col" className="hidden px-3 py-3 text-right sm:table-cell">
                   {fr.standings.columns.streak}
                 </th>
               )}
@@ -101,9 +108,17 @@ export function StandingsTable({
                       </div>
                     </Link>
                   </td>
+                  <td className="px-3 py-3 text-center font-mono text-xs font-bold tabular-nums text-primary sm:text-sm">
+                    {row.points}
+                  </td>
                   <td className="px-3 py-3 text-center font-mono text-xs font-bold tabular-nums text-on-surface sm:text-sm">
                     {row.wins} - {row.losses}
                   </td>
+                  {!compact && (
+                    <td className="hidden px-3 py-3 text-center font-mono text-xs tabular-nums text-on-surface-muted sm:table-cell">
+                      {row.gamesWon}-{row.gamesLost}
+                    </td>
+                  )}
                   <td
                     className={`px-3 py-3 text-right font-mono text-xs font-bold tabular-nums sm:text-sm ${
                       row.diff > 0

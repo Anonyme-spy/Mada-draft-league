@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { MatchCard } from "@/components/league/MatchCard";
 import { WeekSelector } from "@/components/league/WeekSelector";
 import { fr } from "@/lib/i18n/fr";
-import { getLeagueData } from "@/lib/league/data";
+import { getEffectiveLeagueData } from "@/lib/league/data";
 
 export const metadata: Metadata = {
   title: fr.matches.title,
@@ -15,7 +15,7 @@ export default async function MatchesPage({
   searchParams: Promise<{ week?: string }>;
 }) {
   const { week: weekParam } = await searchParams;
-  const data = await getLeagueData();
+  const data = await getEffectiveLeagueData();
   const parsedWeek = Number.parseInt(weekParam ?? "", 10);
   const selectedWeek =
     Number.isFinite(parsedWeek) &&

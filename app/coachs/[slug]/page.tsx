@@ -7,7 +7,7 @@ import { MatchCard } from "@/components/league/MatchCard";
 import { PokemonSprite } from "@/components/league/PokemonSprite";
 import { TypeChip } from "@/components/league/TypeChip";
 import { fr } from "@/lib/i18n/fr";
-import { getLeagueData } from "@/lib/league/data";
+import { getEffectiveLeagueData, getLeagueData } from "@/lib/league/data";
 
 export async function generateStaticParams() {
   const data = await getLeagueData();
@@ -20,7 +20,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const data = await getLeagueData();
+  const data = await getEffectiveLeagueData();
   const coach = data.coaches.find((c) => c.slug === slug);
   if (!coach) return { title: "Coach" };
   return {
@@ -35,7 +35,7 @@ export default async function CoachProfilePage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const data = await getLeagueData();
+  const data = await getEffectiveLeagueData();
   const coach = data.coaches.find((c) => c.slug === slug);
   if (!coach) notFound();
 

@@ -52,9 +52,34 @@ describe("proposeTransactionAction", () => {
       },
     ]);
     mocks.getLeagueData.mockResolvedValue({
+      league: { pointsBudget: 100 },
       coaches: [
-        { id: 3, name: "Coach A", teamName: "Team A", slug: "coach-a" },
-        { id: 5, name: "Coach B", teamName: "Team B", slug: "coach-b" },
+        { id: 3, name: "Coach A", teamName: "Team A", slug: "coach-a", faRemaining: 2 },
+        { id: 5, name: "Coach B", teamName: "Team B", slug: "coach-b", faRemaining: 2 },
+      ],
+      rosters: {
+        "3": [
+          {
+            coachId: 3,
+            round: 1,
+            cost: 10,
+            pokemon: { displayName: "Gardevoir", spriteId: "gardevoir", types: [] },
+            isMegaCaptain: false,
+          },
+        ],
+        "5": [
+          {
+            coachId: 5,
+            round: 1,
+            cost: 20,
+            pokemon: { displayName: "Kingambit", spriteId: "kingambit", types: [] },
+            isMegaCaptain: false,
+          },
+        ],
+      },
+      draftPool: [
+        { pokemon: "Gholdengo", cost: 8 },
+        { pokemon: "Bannedmon", cost: 99 },
       ],
     });
     mocks.createTransactionProposal.mockResolvedValue({ id: 1 });
@@ -64,7 +89,7 @@ describe("proposeTransactionAction", () => {
     const result = await proposeTransactionAction({
       type: "free_agency",
       pokemonOut: "  Gardevoir ",
-      pokemonIn: " Kingambit ",
+      pokemonIn: " Gholdengo ",
       otherCoachId: 5,
       notes: "  Swap 12 pts  ",
     });
@@ -75,7 +100,7 @@ describe("proposeTransactionAction", () => {
       coachId: 3,
       type: "free_agency",
       pokemonOut: "Gardevoir",
-      pokemonIn: "Kingambit",
+      pokemonIn: "Gholdengo",
       otherCoachId: null,
       notes: "Swap 12 pts",
     });
@@ -117,6 +142,88 @@ describe("proposeTransactionAction", () => {
       otherCoachId: 5,
       notes: null,
     });
+  });
+
+  it("rejects invalid free agency and trade proposals", async () => {
+    const cases = [
+      { type: "free_agency" as const, pokemonOut: "Mewtwo", pokemonIn: "Gholdengo" },
+      { type: "free_agency" as const, pokemonOut: "Gardevoir", pokemonIn: "Bannedmon" },
+      { type: "free_agency" as const, pokemonOut: "Gardevoir", pokemonIn: "Missingno" },
+      { type: "free_agency" as const, pokemonOut: "Gardevoir", pokemonIn: "Kingambit" },
+      { type: "trade" as const, pokemonOut: "Gardevoir", pokemonIn: "Gholdengo", otherCoachId: 5 },
+    ];
+    for (const input of cases) {
+      expect((await proposeTransactionAction(input)).ok).toBe(false);
+    }
+
+    mocks.getLeagueData.mockResolvedValueOnce({
+      league: { pointsBudget: 5 },
+      coaches: [{ id: 3, name: "Coach A", teamName: "Team A", slug: "coach-a", faRemaining: 1 }],
+      rosters: {
+        "3": [
+          {
+            coachId: 3,
+            round: 1,
+            cost: 10,
+            pokemon: { displayName: "Gardevoir", spriteId: "gardevoir", types: [] },
+            isMegaCaptain: false,
+          },
+        ],
+      },
+      draftPool: [{ pokemon: "Gholdengo", cost: 8 }],
+    });
+    expect(
+      (
+        await proposeTransactionAction({
+          type: "free_agency",
+          pokemonOut: "Gardevoir",
+          pokemonIn: "Gholdengo",
+        })
+      ).ok
+    ).toBe(false);
+
+    mocks.getLeagueData.mockResolvedValueOnce({
+      league: { pointsBudget: 100 },
+      coaches: [{ id: 3, name: "Coach A", teamName: "Team A", slug: "coach-a", faRemaining: 2 }],
+      rosters: {
+        "3": [
+          {
+            coachId: 3,
+            round: 1,
+            cost: 10,
+            pokemon: { displayName: "Gardevoir", spriteId: "gardevoir", types: [] },
+            isMegaCaptain: false,
+          },
+        ],
+      },
+    });
+    expect(
+      (
+        await proposeTransactionAction({
+          type: "free_agency",
+          pokemonOut: "Gardevoir",
+          pokemonIn: "Gholdengo",
+        })
+      ).ok
+    ).toBe(false);
+
+    mocks.getLeagueData.mockResolvedValueOnce({
+      league: { pointsBudget: 100 },
+      coaches: [{ id: 3, name: "Coach A", teamName: "Team A", slug: "coach-a", faRemaining: 2 }],
+      rosters: {},
+      draftPool: [],
+    });
+    expect(
+      (
+        await proposeTransactionAction({
+          type: "free_agency",
+          pokemonOut: "Gardevoir",
+          pokemonIn: "Gholdengo",
+        })
+      ).ok
+    ).toBe(false);
+
+    expect(mocks.createTransactionProposal).not.toHaveBeenCalled();
   });
 
   it("rejects unauthenticated users, non-approved coaches, and empty fields", async () => {

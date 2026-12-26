@@ -1,5 +1,5 @@
 import { ImageResponse } from "next/og";
-import { getLeagueData } from "@/lib/league/data";
+import { getEffectiveLeagueData } from "@/lib/league/data";
 
 export const alt = "Match — MDG Draft League";
 export const size = { width: 1200, height: 630 };
@@ -11,7 +11,7 @@ export default async function MatchOgImage({
   params: Promise<{ week: string; id: string }>;
 }) {
   const { week, id } = await params;
-  const data = await getLeagueData();
+  const data = await getEffectiveLeagueData();
   const match = data.matches.find((m) => m.id === id && String(m.week) === week);
   const coachA = match ? data.coaches.find((c) => c.id === match.coachAId) : undefined;
   const coachB = match ? data.coaches.find((c) => c.id === match.coachBId) : undefined;

@@ -47,6 +47,12 @@ export async function proposeTransactionAction(
       error: "Le nom d'un Pokémon ne peut pas dépasser 80 caractères.",
     };
   }
+  if (pokemonOut.toLowerCase() === pokemonIn.toLowerCase()) {
+    return {
+      ok: false,
+      error: "Le Pokémon sortant et le Pokémon entrant doivent être différents.",
+    };
+  }
 
   try {
     const links = await listCoachLinksForUser(user.id);
@@ -58,6 +64,24 @@ export async function proposeTransactionAction(
           "Votre compte doit être lié à un coach approuvé pour proposer une transaction.",
       };
     }
+
+    const data = await getLeagueData();
+    const coach = data.coaches.find((c) => c.id === approved.coachId);
+    if (!coach) {
+      return { ok: false, error: "Coach introuvable." };
+    }
+
+    const coachRoster = data.rosters?.[String(approved.coachId)] ?? [];
+    const outPick = coachRoster.find(
+      (p) => p.pokemon.displayName.toLowerCase() === pokemonOut.toLowerCase()
+    );
+    if (!outPick) {
+      return {
+        ok: false,
+        error: `${pokemonOut} ne figure pas dans votre effectif actuel.`,
+      };
+    }
+    const outCost = outPick.cost;
 
     let otherCoachId: number | null = null;
     if (input.type === "trade") {
@@ -73,12 +97,74 @@ export async function proposeTransactionAction(
         };
       }
 
-      const data = await getLeagueData();
       const exists = data.coaches.some((c) => c.id === input.otherCoachId);
       if (!exists) {
         return { ok: false, error: "Coach partenaire introuvable." };
       }
       otherCoachId = input.otherCoachId;
+
+      const partnerRoster = data.rosters?.[String(otherCoachId)] ?? [];
+      const inPick = partnerRoster.find(
+        (p) => p.pokemon.displayName.toLowerCase() === pokemonIn.toLowerCase()
+      );
+      if (!inPick) {
+        return {
+          ok: false,
+          error: `${pokemonIn} ne figure pas dans l'effectif du coach partenaire.`,
+        };
+      }
+    } else {
+      // Free Agency checks
+      if (coach.faRemaining === undefined || coach.faRemaining <= 0) {
+        return {
+          ok: false,
+          error: "Vous n'avez plus de mouvements de Free Agency disponibles.",
+        };
+      }
+
+      const poolEntry = (data.draftPool ?? []).find(
+        (e) => e.pokemon.toLowerCase() === pokemonIn.toLowerCase()
+      );
+      if (!poolEntry) {
+        return {
+          ok: false,
+          error: `${pokemonIn} n'est pas dans le pool officiel de la Saison 3.`,
+        };
+      }
+      if (poolEntry.cost === 99) {
+        return {
+          ok: false,
+          error: `${pokemonIn} est banni (coût 99) et ne peut pas être recruté.`,
+        };
+      }
+
+      const allDrafted = Object.values(data.rosters ?? {})
+        .flat()
+        .some(
+          (p) =>
+            p.pokemon.displayName.toLowerCase() === pokemonIn.toLowerCase()
+        );
+      if (allDrafted) {
+        return {
+          ok: false,
+          error: `${pokemonIn} appartient déjà à un coach de la ligue.`,
+        };
+      }
+
+      const currentCost = coachRoster.reduce((sum, p) => sum + p.cost, 0);
+      const projectedCost = currentCost - outCost + poolEntry.cost;
+      if (!data.league) {
+        return {
+          ok: false,
+          error: "Les données de la ligue sont indisponibles.",
+        };
+      }
+      if (projectedCost > data.league.pointsBudget) {
+        return {
+          ok: false,
+          error: `Budget dépassé (${projectedCost} / ${data.league.pointsBudget} pts).`,
+        };
+      }
     }
 
     const notes = input.notes?.trim()

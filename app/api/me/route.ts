@@ -6,7 +6,7 @@ export const dynamic = "force-dynamic";
 export async function GET() {
   const user = await getSessionUser();
   return NextResponse.json(
-    { isAdmin: isAdminSessionUser(user) },
+    { authenticated: Boolean(user), isAdmin: isAdminSessionUser(user) },
     { headers: { "Cache-Control": "no-store" } }
   );
 }

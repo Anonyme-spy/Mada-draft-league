@@ -2,9 +2,13 @@ import type { Coach, Match, StandingRow } from "@/lib/sheet/schemas";
 
 interface CoachAcc {
   coachId: number;
+  points: number;
   wins: number;
   losses: number;
+  gamesWon: number;
+  gamesLost: number;
   diff: number;
+  opponents: number[];
   results: Array<"W" | "L">;
 }
 
@@ -20,16 +24,16 @@ function computeStreak(results: Array<"W" | "L">): string {
 }
 
 /**
- * Pure tie-breaker & ranking function.
- * Order: Wins (desc) -> Losses (asc) -> Point Diff (desc) -> Head-to-Head -> Coach ID (asc).
+ * Pure tie-breaker & ranking function matching the official Google Sheet.
+ * Order: Points (desc) -> Wins (desc) -> Point Diff (desc) -> Head-to-Head -> SoS (desc) -> Coach ID (asc).
  */
 export function compareStandingRows(
   a: StandingRow,
   b: StandingRow,
   playedMatches: Match[]
 ): number {
+  if (b.points !== a.points) return b.points - a.points;
   if (b.wins !== a.wins) return b.wins - a.wins;
-  if (a.losses !== b.losses) return a.losses - b.losses;
   if (b.diff !== a.diff) return b.diff - a.diff;
 
   // Head-to-head check among played matches
@@ -48,6 +52,8 @@ export function compareStandingRows(
   }
   if (h2hBalance !== 0) return h2hBalance;
 
+  if (b.sos !== a.sos) return b.sos - a.sos;
+
   return a.coachId - b.coachId;
 }
 
@@ -63,9 +69,13 @@ export function computeWeeklyStandings(
     for (const c of coaches) {
       accMap.set(c.id, {
         coachId: c.id,
+        points: 0,
         wins: 0,
         losses: 0,
+        gamesWon: 0,
+        gamesLost: 0,
         diff: 0,
+        opponents: [],
         results: [],
       });
     }
@@ -85,28 +95,54 @@ export function computeWeeklyStandings(
 
       accA.diff += diffA;
       accB.diff += diffB;
+      accA.gamesWon += m.scoreA;
+      accA.gamesLost += m.scoreB;
+      accB.gamesWon += m.scoreB;
+      accB.gamesLost += m.scoreA;
+      accA.opponents.push(m.coachBId);
+      accB.opponents.push(m.coachAId);
 
+      // BO3 Series Points: 2-0 = 3/0, 2-1 = 2/1
       if (m.scoreA > m.scoreB) {
         accA.wins += 1;
+        accA.points += m.scoreB === 0 ? 3 : 2;
         accA.results.push("W");
         accB.losses += 1;
+        accB.points += m.scoreB > 0 ? 1 : 0;
         accB.results.push("L");
       } else if (m.scoreB > m.scoreA) {
         accB.wins += 1;
+        accB.points += m.scoreA === 0 ? 3 : 2;
         accB.results.push("W");
         accA.losses += 1;
+        accA.points += m.scoreA > 0 ? 1 : 0;
         accA.results.push("L");
       }
     }
 
-    const unsorted: StandingRow[] = Array.from(accMap.values()).map((acc) => ({
-      rank: 1,
-      coachId: acc.coachId,
-      wins: acc.wins,
-      losses: acc.losses,
-      diff: acc.diff,
-      streak: computeStreak(acc.results),
-    }));
+    const unsorted: StandingRow[] = Array.from(accMap.values()).map((acc) => {
+      const oppPointsSum = acc.opponents.reduce(
+        (sum, oppId) => sum + (accMap.get(oppId)?.points ?? 0),
+        0
+      );
+      const sos =
+        acc.opponents.length > 0
+          ? Math.round((oppPointsSum / acc.opponents.length) * 100) / 100
+          : 0;
+
+      return {
+        rank: 1,
+        coachId: acc.coachId,
+        points: acc.points,
+        wins: acc.wins,
+        losses: acc.losses,
+        gamesWon: acc.gamesWon,
+        gamesLost: acc.gamesLost,
+        diff: acc.diff,
+        sos,
+        streak: computeStreak(acc.results),
+      };
+    });
 
     unsorted.sort((a, b) => compareStandingRows(a, b, matchesUpToWeek));
     result[String(week)] = unsorted.map((row, idx) => ({

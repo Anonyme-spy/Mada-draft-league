@@ -1,3 +1,4 @@
+import { revalidateTag, unstable_cache } from "next/cache";
 import { getDb, isUndefinedTableError } from "@/lib/db/pool";
 
 export type AnnouncementCategory = "info" | "urgent" | "draft" | "match";
@@ -31,28 +32,36 @@ function mapAnnouncement(row: AnnouncementRow): LeagueAnnouncement {
   };
 }
 
+const fetchAnnouncementsCached = unstable_cache(
+  async (limit: number): Promise<LeagueAnnouncement[]> => {
+    if (!process.env.DATABASE_URL) return [];
+
+    const db = getDb();
+    try {
+      const result = await db.query<AnnouncementRow>(
+        `SELECT ${ANNOUNCEMENT_COLUMNS}
+         FROM league_announcements
+         ORDER BY created_at DESC, id DESC
+         LIMIT $1`,
+        [limit]
+      );
+      return result.rows.map(mapAnnouncement);
+    } catch (error) {
+      if (!isUndefinedTableError(error)) throw error;
+      console.warn(
+        "[db] league_announcements is missing; returning no announcements."
+      );
+      return [];
+    }
+  },
+  ["mdg-dl-announcements"],
+  { revalidate: 60, tags: ["announcements"] }
+);
+
 export async function listAnnouncements(
   limit = 5
 ): Promise<LeagueAnnouncement[]> {
-  if (!process.env.DATABASE_URL) return [];
-
-  const db = getDb();
-  try {
-    const result = await db.query<AnnouncementRow>(
-      `SELECT ${ANNOUNCEMENT_COLUMNS}
-       FROM league_announcements
-       ORDER BY created_at DESC, id DESC
-       LIMIT $1`,
-      [limit]
-    );
-    return result.rows.map(mapAnnouncement);
-  } catch (error) {
-    if (!isUndefinedTableError(error)) throw error;
-    console.warn(
-      "[db] league_announcements is missing; returning no announcements."
-    );
-    return [];
-  }
+  return fetchAnnouncementsCached(limit);
 }
 
 export async function createAnnouncement(input: {
@@ -68,7 +77,11 @@ export async function createAnnouncement(input: {
      RETURNING ${ANNOUNCEMENT_COLUMNS}`,
     [input.title, input.body, input.category ?? "info", input.createdBy]
   );
-  return mapAnnouncement(result.rows[0]);
+  const mapped = mapAnnouncement(result.rows[0]);
+  try {
+    revalidateTag("announcements", { expire: 0 });
+  } catch {}
+  return mapped;
 }
 
 export async function deleteAnnouncement(id: number): Promise<boolean> {
@@ -77,5 +90,11 @@ export async function deleteAnnouncement(id: number): Promise<boolean> {
     "DELETE FROM league_announcements WHERE id = $1",
     [id]
   );
-  return (result.rowCount ?? 0) > 0;
+  const deleted = (result.rowCount ?? 0) > 0;
+  if (deleted) {
+    try {
+      revalidateTag("announcements", { expire: 0 });
+    } catch {}
+  }
+  return deleted;
 }

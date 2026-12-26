@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/);
   if (parts.length >= 2) {
@@ -5,6 +9,12 @@ function getInitials(name: string): string {
   }
   return name.slice(0, 2).toUpperCase();
 }
+
+const PIXEL_SIZE: Record<"sm" | "md" | "lg", number> = {
+  sm: 32,
+  md: 40,
+  lg: 56,
+};
 
 export function CoachAvatar({
   name,
@@ -16,6 +26,8 @@ export function CoachAvatar({
   logoUrl?: string;
   size?: "sm" | "md" | "lg";
 }) {
+  const [failed, setFailed] = useState(false);
+
   const sizeClass =
     size === "sm"
       ? "h-8 w-8 text-xs"
@@ -23,13 +35,18 @@ export function CoachAvatar({
         ? "h-14 w-14 text-lg"
         : "h-10 w-10 text-sm";
 
-  if (logoUrl) {
+  const px = PIXEL_SIZE[size];
+
+  if (logoUrl && !failed) {
     return (
       <img
         src={logoUrl}
         alt={`Logo de l'équipe de ${name}`}
+        width={px}
+        height={px}
         referrerPolicy="no-referrer"
         loading="lazy"
+        onError={() => setFailed(true)}
         className={`${sizeClass} shrink-0 rounded-full border border-outline-subtle bg-surface-elevated object-contain`}
       />
     );

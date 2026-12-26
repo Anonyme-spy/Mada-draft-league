@@ -1,3 +1,4 @@
+import { revalidateTag, unstable_cache } from "next/cache";
 import { getDb, isUndefinedTableError } from "@/lib/db/pool";
 
 export type DraftStatus = "upcoming" | "live" | "paused" | "completed";
@@ -53,23 +54,27 @@ function mapDraftState(row: DraftStateRow): DraftState {
   };
 }
 
-export async function getDraftState(): Promise<DraftState> {
-  if (!process.env.DATABASE_URL) return defaultDraftState();
+export const getDraftState = unstable_cache(
+  async (): Promise<DraftState> => {
+    if (!process.env.DATABASE_URL) return defaultDraftState();
 
-  const db = getDb();
-  try {
-    const result = await db.query<DraftStateRow>(
-      `SELECT ${DRAFT_STATE_COLUMNS}
-       FROM draft_state
-       WHERE id = 1`
-    );
-    return result.rows[0] ? mapDraftState(result.rows[0]) : defaultDraftState();
-  } catch (error) {
-    if (!isUndefinedTableError(error)) throw error;
-    console.warn("[db] draft_state is missing; using the default draft state.");
-    return defaultDraftState();
-  }
-}
+    const db = getDb();
+    try {
+      const result = await db.query<DraftStateRow>(
+        `SELECT ${DRAFT_STATE_COLUMNS}
+         FROM draft_state
+         WHERE id = 1`
+      );
+      return result.rows[0] ? mapDraftState(result.rows[0]) : defaultDraftState();
+    } catch (error) {
+      if (!isUndefinedTableError(error)) throw error;
+      console.warn("[db] draft_state is missing; using the default draft state.");
+      return defaultDraftState();
+    }
+  },
+  ["mdg-dl-draft-state"],
+  { revalidate: 60, tags: ["draft-state"] }
+);
 
 export async function upsertDraftState(input: {
   status: DraftStatus;
@@ -104,5 +109,9 @@ export async function upsertDraftState(input: {
       input.updatedBy,
     ]
   );
-  return mapDraftState(result.rows[0]);
+  const mapped = mapDraftState(result.rows[0]);
+  try {
+    revalidateTag("draft-state", { expire: 0 });
+  } catch {}
+  return mapped;
 }

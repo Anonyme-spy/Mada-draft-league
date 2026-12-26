@@ -22,7 +22,9 @@ describe("parseSheetGrid on Season 3 fixture", () => {
     expect(data.league.mechanic).toBe("Mega Captain");
     expect(data.coaches).toHaveLength(14);
     expect(data.coaches[0]?.name).toBe("Anonymespy");
+    expect(data.coaches[0]?.discordId).toBe("886534508411777054");
     expect(data.coaches[13]?.name).toBe("Saiki");
+    expect(data.draftPool.length).toBeGreaterThan(100);
   });
 
   it("parses all 140 draft picks across both bands and flags Mega Captains", () => {

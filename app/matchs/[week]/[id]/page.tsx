@@ -6,7 +6,7 @@ import { CoachAvatar } from "@/components/league/CoachAvatar";
 import { PokemonSprite } from "@/components/league/PokemonSprite";
 import { TypeChip } from "@/components/league/TypeChip";
 import { fr } from "@/lib/i18n/fr";
-import { getLeagueData } from "@/lib/league/data";
+import { getEffectiveLeagueData } from "@/lib/league/data";
 
 export async function generateMetadata({
   params,
@@ -14,7 +14,7 @@ export async function generateMetadata({
   params: Promise<{ week: string; id: string }>;
 }): Promise<Metadata> {
   const { week, id } = await params;
-  const data = await getLeagueData();
+  const data = await getEffectiveLeagueData();
   const match = data.matches.find((m) => m.id === id && String(m.week) === week);
   if (!match) return { title: fr.matches.matchDetailTitle };
   const coachA = data.coaches.find((c) => c.id === match.coachAId);
@@ -30,7 +30,7 @@ export default async function MatchDetailPage({
   params: Promise<{ week: string; id: string }>;
 }) {
   const { week, id } = await params;
-  const data = await getLeagueData();
+  const data = await getEffectiveLeagueData();
   const match = data.matches.find((m) => m.id === id && String(m.week) === week);
   if (!match) notFound();
 

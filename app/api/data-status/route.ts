@@ -1,6 +1,6 @@
 import { getLeagueData } from "@/lib/league/data";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 export async function GET() {
   const data = await getLeagueData();

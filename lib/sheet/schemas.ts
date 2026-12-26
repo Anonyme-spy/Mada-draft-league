@@ -16,7 +16,13 @@ export const CoachSchema = z.object({
   name: z.string().min(1),
   teamName: z.string().min(1),
   logoUrl: z.string().optional(),
+  discordId: z.string().optional(),
   faRemaining: z.number().int().nonnegative().optional(),
+});
+
+export const DraftPoolEntrySchema = z.object({
+  pokemon: z.string().min(1),
+  cost: z.number().int().nonnegative(),
 });
 
 export const BaseStatsSchema = z.object({
@@ -97,9 +103,13 @@ export const MatchDetailSchema = z.object({
 export const StandingRowSchema = z.object({
   rank: z.number().int().positive(),
   coachId: z.number().int().positive(),
+  points: z.number().int().nonnegative().default(0),
   wins: z.number().int().nonnegative(),
   losses: z.number().int().nonnegative(),
+  gamesWon: z.number().int().nonnegative().default(0),
+  gamesLost: z.number().int().nonnegative().default(0),
   diff: z.number().int(),
+  sos: z.number().nonnegative().default(0),
   streak: z.string(),
 });
 
@@ -107,6 +117,7 @@ export const LeagueDataSchema = z.object({
   league: LeagueSchema,
   currentWeek: z.number().int().positive(),
   coaches: z.array(CoachSchema).min(1),
+  draftPool: z.array(DraftPoolEntrySchema).default([]),
   picks: z.array(PickSchema),
   rosters: z.record(z.string(), z.array(PickSchema)),
   droppedByCoach: z.record(z.string(), z.array(z.string())),
@@ -121,6 +132,7 @@ export const LeagueDataSchema = z.object({
 
 export type League = z.infer<typeof LeagueSchema>;
 export type Coach = z.infer<typeof CoachSchema>;
+export type DraftPoolEntry = z.infer<typeof DraftPoolEntrySchema>;
 export type BaseStats = z.infer<typeof BaseStatsSchema>;
 export type PokemonRef = z.infer<typeof PokemonRefSchema>;
 export type Pick = z.infer<typeof PickSchema>;

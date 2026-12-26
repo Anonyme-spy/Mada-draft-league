@@ -6,7 +6,6 @@ import {
 } from "@/lib/sheet/xlsx-fixture";
 
 const CORE_TABS = [
-  "Setup",
   "Draft",
   "Schedule",
   "Transactions",
@@ -36,7 +35,7 @@ export async function fetchGoogleSheetGrid(
 ): Promise<SheetGrid> {
   // First fetch Setup to discover the canonical coach tab names
   const setupUrl = new URL(
-    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/Setup!A1:Z30`
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/Setup!A1:Z1000`
   );
   setupUrl.searchParams.set("key", apiKey);
   setupUrl.searchParams.set("valueRenderOption", "UNFORMATTED_VALUE");
@@ -67,6 +66,19 @@ export async function fetchGoogleSheetGrid(
     });
   }
 
+  // Discord IDs are 18-digit snowflakes; formatted values keep them as strings.
+  const dataUrl = new URL(
+    `https://sheets.googleapis.com/v4/spreadsheets/${encodeURIComponent(sheetId)}/values/Data!A1:ZZ250`
+  );
+  dataUrl.searchParams.set("key", apiKey);
+  dataUrl.searchParams.set("valueRenderOption", "FORMATTED_VALUE");
+  const dataRes = await fetch(dataUrl.toString(), { cache: "no-store" });
+  if (!dataRes.ok) {
+    throw new Error(`Google Sheets Data fetch failed (${dataRes.status})`);
+  }
+  const dataJson = (await dataRes.json()) as { values?: unknown[][] };
+  const dataRows = normalizeRows(dataJson.values);
+
   const coachNames: string[] = [];
   for (let r = 4; r < 4 + playersCount; r += 1) {
     const name = setupRows[r]?.[10];
@@ -96,7 +108,7 @@ export async function fetchGoogleSheetGrid(
     valueRanges?: Array<{ range: string; values?: unknown[][] }>;
   };
 
-  const grid: SheetGrid = { Setup: setupRows };
+  const grid: SheetGrid = { Setup: setupRows, Data: dataRows };
   for (const vr of batchJson.valueRanges ?? []) {
     const tabName = extractTabNameFromRange(vr.range);
     grid[tabName] = normalizeRows(vr.values);

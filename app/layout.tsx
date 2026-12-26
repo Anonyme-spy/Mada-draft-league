@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed, IBM_Plex_Mono } from "next/font/google";
 import { AppShell } from "@/components/layout/AppShell";
-import { getSessionUser, isAdminSessionUser } from "@/lib/auth/session";
 import "./globals.css";
 
 const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-barlow" });
@@ -34,14 +33,11 @@ export const viewport: Viewport = {
   themeColor: "#0C1513",
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const user = await getSessionUser();
-  const initialIsAdmin = isAdminSessionUser(user);
-
   return (
     <html
       lang="fr"
@@ -52,9 +48,7 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-dvh bg-background text-on-background antialiased">
-        <AppShell initialUser={user} initialIsAdmin={initialIsAdmin}>
-          {children}
-        </AppShell>
+        <AppShell>{children}</AppShell>
       </body>
     </html>
   );

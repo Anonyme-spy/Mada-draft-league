@@ -9,18 +9,13 @@ import {
   listAnnouncements,
   type AnnouncementCategory,
 } from "@/lib/league/announcements";
-import { getLeagueData } from "@/lib/league/data";
+import { getEffectiveLeagueData } from "@/lib/league/data";
 import { getDraftState, type DraftStatus } from "@/lib/league/draft-state";
-import {
-  applyMatchOverrides,
-  listMatchResultOverrides,
-} from "@/lib/league/match-overrides";
 import { getPredictionState } from "@/lib/league/predictions";
-import { computeWeeklyStandings } from "@/lib/league/standings";
 import { listKickoffs } from "@/lib/predictions/repository";
 import { formatAntananarivoDisplay } from "@/lib/time/antananarivo";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 60;
 
 const DRAFT_STATUS_LABELS: Record<DraftStatus, string> = {
   upcoming: "À venir",
@@ -60,22 +55,18 @@ const ANNOUNCEMENT_CATEGORY_META: Record<
 };
 
 export default async function HomePage() {
-  const [data, announcements, draftState, overrides, kickoffs] =
+  const [data, announcements, draftState, kickoffs] =
     await Promise.all([
-      getLeagueData(),
+      getEffectiveLeagueData(),
       listAnnouncements(3),
       getDraftState(),
-      listMatchResultOverrides(),
       listKickoffs(),
     ]);
 
   const coachMap = new Map(data.coaches.map((c) => [c.id, c]));
-  const matches = applyMatchOverrides(data.matches, overrides);
+  const matches = data.matches;
   const currentMatches = matches.filter((m) => m.week === data.currentWeek);
-  const weeklyStandings =
-    overrides.size > 0
-      ? computeWeeklyStandings(data.coaches, matches, data.league.weeks)
-      : data.weeklyStandings;
+  const weeklyStandings = data.weeklyStandings;
   const top5Rows = (weeklyStandings[String(data.currentWeek)] ?? []).slice(0, 5);
   const latestTransactions = data.transactions.slice(-5).reverse();
 

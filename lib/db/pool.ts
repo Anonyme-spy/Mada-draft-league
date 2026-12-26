@@ -1,3 +1,4 @@
+import { attachDatabasePool } from "@vercel/functions";
 import pg from "pg";
 
 const { Pool } = pg;
@@ -25,7 +26,14 @@ export function getDb(): pg.Pool {
   }
 
   if (!globalThis.__mdgPool) {
-    globalThis.__mdgPool = new Pool({ connectionString });
+    const pool = new Pool({
+      connectionString,
+      max: 10,
+      idleTimeoutMillis: 15_000,
+      connectionTimeoutMillis: 5_000,
+    });
+    attachDatabasePool(pool);
+    globalThis.__mdgPool = pool;
   }
 
   return globalThis.__mdgPool;

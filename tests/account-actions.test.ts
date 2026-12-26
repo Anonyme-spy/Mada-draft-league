@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   getLinkedDiscordAccountId: vi.fn(),
   updateProfile: vi.fn(),
   createCoachLinkRequest: vi.fn(),
+  approveCoachLink: vi.fn(),
   getLeagueData: vi.fn(),
   revalidatePath: vi.fn(),
 }));
@@ -20,6 +21,7 @@ vi.mock("@/lib/profiles/repository", () => ({
 
 vi.mock("@/lib/coach-links/repository", () => ({
   createCoachLinkRequest: mocks.createCoachLinkRequest,
+  approveCoachLink: mocks.approveCoachLink,
 }));
 
 vi.mock("@/lib/league/data", () => ({
@@ -30,7 +32,10 @@ vi.mock("next/cache", () => ({
   revalidatePath: mocks.revalidatePath,
 }));
 
-import { updateProfileAction } from "../app/actions/account";
+import {
+  requestCoachLinkAction,
+  updateProfileAction,
+} from "../app/actions/account";
 
 describe("updateProfileAction", () => {
   beforeEach(() => {
@@ -177,5 +182,58 @@ describe("updateProfileAction", () => {
       false,
       true
     );
+  });
+});
+
+describe("requestCoachLinkAction", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.getSessionUser.mockResolvedValue({
+      id: "user-1",
+      email: "user@example.com",
+      name: "User",
+      image: null,
+    });
+    mocks.getLinkedDiscordAccountId.mockResolvedValue("123456789012345678");
+    mocks.getLeagueData.mockResolvedValue({
+      coaches: [
+        {
+          id: 7,
+          name: "Coach",
+          teamName: "Team",
+          discordId: "123456789012345678",
+        },
+      ],
+    });
+    mocks.createCoachLinkRequest.mockResolvedValue({
+      ok: true,
+      link: { id: 10, status: "pending" },
+    });
+    mocks.approveCoachLink.mockResolvedValue({ ok: true });
+  });
+
+  it("auto-approves a request when the Discord ID matches the sheet", async () => {
+    expect(await requestCoachLinkAction(7)).toEqual({ ok: true });
+    expect(mocks.createCoachLinkRequest).toHaveBeenCalledWith({
+      userId: "user-1",
+      coachId: 7,
+      discordAccountId: "123456789012345678",
+    });
+    expect(mocks.approveCoachLink).toHaveBeenCalledWith(10, "discord-auto-verify");
+  });
+
+  it("leaves the link pending when Discord does not match and logs approval failures", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    mocks.getLinkedDiscordAccountId.mockResolvedValueOnce("999999999999999999");
+    expect(await requestCoachLinkAction(7)).toEqual({ ok: true });
+    expect(mocks.approveCoachLink).not.toHaveBeenCalled();
+
+    mocks.approveCoachLink.mockResolvedValueOnce({
+      ok: false,
+      error: "conflict",
+    });
+    expect(await requestCoachLinkAction(7)).toEqual({ ok: true });
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
   });
 });

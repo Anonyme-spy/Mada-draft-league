@@ -57,12 +57,12 @@ function MdgCrest() {
 
 export function AppShell({
   children,
-  initialUser,
-  initialIsAdmin,
+  initialUser = null,
+  initialIsAdmin = false,
 }: {
   children: React.ReactNode;
-  initialUser: SessionUser | null;
-  initialIsAdmin: boolean;
+  initialUser?: SessionUser | null;
+  initialIsAdmin?: boolean;
 }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
@@ -87,7 +87,7 @@ export function AppShell({
           </Link>
 
           {/* Desktop Nav */}
-          <nav aria-label={fr.nav.mainNavLabel} className="hidden items-center gap-0.5 xl:flex">
+          <nav aria-label={fr.nav.mainNavLabel} className="hidden items-center gap-0.5 lg:flex">
             {desktopNav.map((item) => {
               const active = isActive(item.href);
               return (
@@ -127,12 +127,12 @@ export function AppShell({
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-24 pt-5 lg:px-8 lg:pt-8 xl:pb-12">
+      <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-24 pt-5 lg:px-8 lg:pb-12 lg:pt-8">
         {children}
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-outline-subtle bg-surface-muted/60 pb-24 pt-6 xl:pb-8">
+      <footer className="border-t border-outline-subtle bg-surface-muted/60 pb-24 pt-6 lg:pb-8">
         <div className="mx-auto flex max-w-[1240px] flex-col gap-2 px-4 text-xs text-on-surface-muted sm:flex-row sm:items-center sm:justify-between lg:px-6">
           <p>{fr.footer.disclaimer}</p>
           <DataSourceStatus />
@@ -142,7 +142,7 @@ export function AppShell({
       {/* Mobile "Plus" Drawer */}
       {moreOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-end bg-black/70 xl:hidden"
+          className="fixed inset-0 z-50 flex items-end bg-black/70 lg:hidden"
           onClick={() => setMoreOpen(false)}
         >
           <div
@@ -191,7 +191,7 @@ export function AppShell({
       {/* Mobile Bottom Tab Bar */}
       <nav
         aria-label={fr.nav.mobileNavLabel}
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-subtle bg-surface-card/95 xl:hidden"
+        className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-subtle bg-surface-card/95 lg:hidden"
       >
         <div className="grid h-16 grid-cols-5">
           {PRIMARY_NAV.map((item) => {

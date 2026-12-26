@@ -1,3 +1,4 @@
+import { revalidateTag, unstable_cache } from "next/cache";
 import { getDb, isUndefinedTableError } from "@/lib/db/pool";
 import type { Match } from "@/lib/sheet/schemas";
 
@@ -39,29 +40,37 @@ function mapOverride(row: MatchOverrideRow): MatchResultOverride {
   };
 }
 
+const fetchMatchResultOverridesCached = unstable_cache(
+  async (): Promise<MatchResultOverride[]> => {
+    if (!process.env.DATABASE_URL) return [];
+
+    const db = getDb();
+    try {
+      const result = await db.query<MatchOverrideRow>(
+        `SELECT ${OVERRIDE_COLUMNS} FROM match_result_overrides`
+      );
+      return result.rows.map(mapOverride);
+    } catch (error) {
+      if (!isUndefinedTableError(error)) throw error;
+      console.warn(
+        "[db] match_result_overrides is missing; using the unmodified match results."
+      );
+      return [];
+    }
+  },
+  ["mdg-dl-match-overrides"],
+  { revalidate: 60, tags: ["overrides"] }
+);
+
 export async function listMatchResultOverrides(): Promise<
   Map<string, MatchResultOverride>
 > {
-  if (!process.env.DATABASE_URL) return new Map();
-
-  const db = getDb();
-  try {
-    const result = await db.query<MatchOverrideRow>(
-      `SELECT ${OVERRIDE_COLUMNS} FROM match_result_overrides`
-    );
-    const map = new Map<string, MatchResultOverride>();
-    for (const row of result.rows) {
-      const mapped = mapOverride(row);
-      map.set(mapped.matchKey, mapped);
-    }
-    return map;
-  } catch (error) {
-    if (!isUndefinedTableError(error)) throw error;
-    console.warn(
-      "[db] match_result_overrides is missing; using the unmodified match results."
-    );
-    return new Map();
+  const rows = await fetchMatchResultOverridesCached();
+  const map = new Map<string, MatchResultOverride>();
+  for (const row of rows) {
+    map.set(row.matchKey, row);
   }
+  return map;
 }
 
 export async function upsertMatchResultOverride(input: {
@@ -95,7 +104,13 @@ export async function upsertMatchResultOverride(input: {
       input.updatedBy,
     ]
   );
-  return mapOverride(result.rows[0]);
+  const mapped = mapOverride(result.rows[0]);
+  try {
+    revalidateTag("overrides", { expire: 0 });
+  } catch {
+    // Ignore when called outside a Next.js request context (e.g., tests)
+  }
+  return mapped;
 }
 
 export function applyMatchOverrides(

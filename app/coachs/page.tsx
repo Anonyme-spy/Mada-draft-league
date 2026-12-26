@@ -4,7 +4,7 @@ import { Crown } from "lucide-react";
 import { CoachAvatar } from "@/components/league/CoachAvatar";
 import { PokemonSprite } from "@/components/league/PokemonSprite";
 import { fr } from "@/lib/i18n/fr";
-import { getLeagueData } from "@/lib/league/data";
+import { getEffectiveLeagueData } from "@/lib/league/data";
 
 export const metadata: Metadata = {
   title: fr.coaches.title,
@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 export default async function CoachesPage() {
-  const data = await getLeagueData();
+  const data = await getEffectiveLeagueData();
   const standings = data.weeklyStandings[String(data.currentWeek)] ?? [];
   const standingByCoach = new Map(standings.map((s) => [s.coachId, s]));
 
