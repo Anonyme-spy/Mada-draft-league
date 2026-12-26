@@ -1,6 +1,6 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
-import { revalidateLeagueData } from "@/lib/league/revalidate";
+import { refreshLeagueData } from "@/lib/league/revalidate";
 
 function safeEqual(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
@@ -9,21 +9,31 @@ function safeEqual(a: string, b: string): boolean {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-export async function POST(request: Request) {
-  const secret = process.env.REVALIDATE_SECRET?.trim();
+function isAuthorized(request: Request): boolean {
   const authHeader = request.headers.get("authorization");
   const provided = authHeader?.startsWith("Bearer ")
     ? authHeader.slice(7).trim()
     : null;
+  if (!provided) return false;
 
-  if (!secret || !provided || !safeEqual(provided, secret)) {
+  const secrets = [process.env.REVALIDATE_SECRET, process.env.CRON_SECRET]
+    .map((value) => value?.trim())
+    .filter((value): value is string => Boolean(value));
+
+  return secrets.some((secret) => safeEqual(provided, secret));
+}
+
+export async function POST(request: Request) {
+  if (!isAuthorized(request)) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  revalidateLeagueData();
+  const data = await refreshLeagueData();
 
   return NextResponse.json({
     revalidated: true,
+    source: data.source,
+    updatedAt: data.updatedAt,
     timestamp: new Date().toISOString(),
   });
 }

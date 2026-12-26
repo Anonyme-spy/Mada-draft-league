@@ -59,7 +59,7 @@ const fetchMatchResultOverridesCached = unstable_cache(
     }
   },
   ["mdg-dl-match-overrides"],
-  { revalidate: 60, tags: ["overrides"] }
+  { revalidate: false, tags: ["overrides"] }
 );
 
 export async function listMatchResultOverrides(): Promise<

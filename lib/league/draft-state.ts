@@ -73,7 +73,7 @@ export const getDraftState = unstable_cache(
     }
   },
   ["mdg-dl-draft-state"],
-  { revalidate: 60, tags: ["draft-state"] }
+  { revalidate: false, tags: ["draft-state"] }
 );
 
 export async function upsertDraftState(input: {

@@ -15,7 +15,7 @@ import { getPredictionState } from "@/lib/league/predictions";
 import { listKickoffs } from "@/lib/predictions/repository";
 import { formatAntananarivoDisplay } from "@/lib/time/antananarivo";
 
-export const revalidate = 60;
+export const revalidate = false;
 
 const DRAFT_STATUS_LABELS: Record<DraftStatus, string> = {
   upcoming: "À venir",

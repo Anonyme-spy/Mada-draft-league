@@ -7,7 +7,7 @@ import {
   type SessionUser,
 } from "@/lib/auth/session";
 import { getLeagueData } from "@/lib/league/data";
-import { revalidateLeagueData } from "@/lib/league/revalidate";
+import { refreshLeagueData } from "@/lib/league/revalidate";
 import { parseAntananarivoDateTime } from "@/lib/time/antananarivo";
 import {
   upsertKickoff,
@@ -67,6 +67,7 @@ export async function saveKickoffAction(
 
   try {
     await upsertKickoff(matchKey, kickoffAt, admin.email);
+    revalidatePath("/");
     revalidatePath("/admin");
     revalidatePath("/pronostics");
     return { ok: true };
@@ -92,6 +93,7 @@ export async function clearKickoffAction(
 
   try {
     await deleteKickoff(matchKey);
+    revalidatePath("/");
     revalidatePath("/admin");
     revalidatePath("/pronostics");
     return { ok: true };
@@ -191,7 +193,7 @@ export async function refreshLeagueDataAction(): Promise<ActionResult> {
   }
 
   try {
-    revalidateLeagueData();
+    await refreshLeagueData();
     return { ok: true };
   } catch (error) {
     console.error("refreshLeagueDataAction error:", error);
@@ -297,6 +299,8 @@ export async function publishMatchResultAction(input: {
     revalidatePath("/");
     revalidatePath("/matchs");
     revalidatePath("/classement");
+    revalidatePath("/coachs");
+    revalidatePath("/coachs/[slug]", "page");
     revalidatePath("/pronostics");
     revalidatePath("/admin");
     return { ok: true };

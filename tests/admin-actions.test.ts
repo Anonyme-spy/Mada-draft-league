@@ -4,7 +4,7 @@ const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   isAdminSessionUser: vi.fn(),
   getLeagueData: vi.fn(),
-  revalidateLeagueData: vi.fn(),
+  refreshLeagueData: vi.fn(),
   revalidatePath: vi.fn(),
   reviewTransactionProposal: vi.fn(),
   upsertMatchResultOverride: vi.fn(),
@@ -23,7 +23,7 @@ vi.mock("@/lib/league/data", () => ({
 }));
 
 vi.mock("@/lib/league/revalidate", () => ({
-  revalidateLeagueData: mocks.revalidateLeagueData,
+  refreshLeagueData: mocks.refreshLeagueData,
 }));
 
 vi.mock("next/cache", () => ({
@@ -62,6 +62,7 @@ import {
   createAnnouncementAction,
   deleteAnnouncementAction,
   publishMatchResultAction,
+  refreshLeagueDataAction,
   reviewTransactionAction,
   updateDraftStateAction,
 } from "../app/admin/actions";
@@ -168,9 +169,20 @@ describe("admin actions", () => {
       replayUrl: "https://replay.pokemonshowdown.com/gen9vgc-1",
       updatedBy: "admin@example.com",
     });
-    for (const path of ["/", "/matchs", "/classement", "/pronostics", "/admin"]) {
+    for (const path of [
+      "/",
+      "/matchs",
+      "/classement",
+      "/coachs",
+      "/pronostics",
+      "/admin",
+    ]) {
       expect(mocks.revalidatePath).toHaveBeenCalledWith(path);
     }
+    expect(mocks.revalidatePath).toHaveBeenCalledWith(
+      "/coachs/[slug]",
+      "page"
+    );
   });
 
   it("updates draft state and revalidates /draft, /, and /admin", async () => {
@@ -217,5 +229,12 @@ describe("admin actions", () => {
     expect(mocks.deleteAnnouncement).toHaveBeenCalledWith(9);
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin");
+  });
+
+  it("refreshes league data from the admin action", async () => {
+    mocks.refreshLeagueData.mockResolvedValueOnce(undefined);
+
+    expect(await refreshLeagueDataAction()).toEqual({ ok: true });
+    expect(mocks.refreshLeagueData).toHaveBeenCalledTimes(1);
   });
 });

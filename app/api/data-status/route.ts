@@ -1,6 +1,6 @@
 import { getLeagueData } from "@/lib/league/data";
 
-export const revalidate = 60;
+export const revalidate = false;
 
 export async function GET() {
   const data = await getLeagueData();

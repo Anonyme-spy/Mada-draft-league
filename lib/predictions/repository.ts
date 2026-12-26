@@ -22,7 +22,7 @@ const fetchKickoffsCached = unstable_cache(
     ]);
   },
   ["mdg-dl-kickoffs"],
-  { revalidate: 60, tags: ["kickoffs"] }
+  { revalidate: false, tags: ["kickoffs"] }
 );
 
 export async function listKickoffs(): Promise<Map<string, Date>> {

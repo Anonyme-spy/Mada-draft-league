@@ -73,7 +73,8 @@ Ajoutez ces variables dans `.env` (local) et dans Vercel (preview + production).
 | `ADMIN_EMAILS` | Emails administrateurs séparés par des virgules (insensible à la casse) |
 | `DATABASE_URL` | Chaîne de connexion Postgres runtime |
 | `DATABASE_URL_UNPOOLED` | Chaîne de connexion directe pour les migrations (fallback : `DATABASE_URL`) |
-| `REVALIDATE_SECRET` | Optionnel — secret du webhook `POST /api/revalidate` |
+| `REVALIDATE_SECRET` | Secret du webhook `POST /api/revalidate` (déclenchement par le gestionnaire du Google Sheet) |
+| `CRON_SECRET` | Secret utilisé par Vercel Schedules pour appeler `POST /api/revalidate` chaque dimanche à 23:59 (heure d'Antananarivo) |
 
 ### Commandes
 
@@ -108,16 +109,18 @@ npm run build
    neon neon-auth oauth-provider list
    ```
 
-### Webhook de revalidation (optionnel)
+### Webhook de revalidation & actualisation automatique
 
-Le bouton « Rafraîchir les données » de `/admin` invalide le cache sans secret côté navigateur. Pour un déclenchement externe :
+Le bouton « Rafraîchir les données » de `/admin` récupère immédiatement le Google Sheet sans secret côté navigateur. Pour un déclenchement externe par la personne qui met à jour le Sheet :
 
 ```bash
 curl -X POST https://<votre-app>/api/revalidate \
   -H "Authorization: Bearer $REVALIDATE_SECRET"
 ```
 
-Exemple Google Apps Script :
+Le webhook invalide les caches puis force une lecture fraîche du Google Sheet ; la réponse JSON contient `source` et `updatedAt`.
+
+Exemple Google Apps Script (déclencheur sur modification du Sheet ou fonction manuelle) :
 
 ```javascript
 function refreshLeagueData() {
@@ -128,6 +131,8 @@ function refreshLeagueData() {
   });
 }
 ```
+
+L'actualisation automatique est planifiée chaque **dimanche à 23:59 (Indian/Antananarivo)** dans `vercel.json` via Vercel Schedules. Elle appelle aussi `POST /api/revalidate` avec `CRON_SECRET` (variable à définir dans Vercel). Les données du Sheet restent en cache entre deux mises à jour ; Vercel peut démarrer le job dans sa fenêtre de décalage (jusqu'à 15 min sur le plan Hobby). Sur un déploiement Preview, une nouvelle schedule est inactive par défaut : l'activer dans le dashboard Vercel si besoin.
 
 ---
 

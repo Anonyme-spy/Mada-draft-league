@@ -55,7 +55,7 @@ const fetchAnnouncementsCached = unstable_cache(
     }
   },
   ["mdg-dl-announcements"],
-  { revalidate: 60, tags: ["announcements"] }
+  { revalidate: false, tags: ["announcements"] }
 );
 
 export async function listAnnouncements(

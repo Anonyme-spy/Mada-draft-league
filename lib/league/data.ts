@@ -43,7 +43,7 @@ export const getLeagueData = unstable_cache(
   fetchAndParseLeagueData,
   ["mdg-dl-season-3-data"],
   {
-    revalidate: 60,
+    revalidate: false,
     tags: ["league-data"],
   }
 );
