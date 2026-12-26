@@ -150,6 +150,7 @@ export const fr = {
     percentText: (percent: number, correct: number, total: number) =>
       `${percent} % (${correct}/${total})`,
     weekN: (n: number) => `Semaine ${n}`,
+    currentWeekLabel: "En cours",
     allWeeks: "Toutes",
     openCount: (n: number) => (n > 1 ? `${n} ouverts` : `${n} ouvert`),
     playedCount: (n: number) => (n > 1 ? `${n} terminés` : `${n} terminé`),

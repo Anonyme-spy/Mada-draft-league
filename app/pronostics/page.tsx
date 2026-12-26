@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/layout/NavigationLink";
 import { Check, Trophy } from "lucide-react";
 import { CoachAvatar } from "@/components/league/CoachAvatar";
 import { PredictionPicker } from "@/components/predictions/PredictionPicker";
@@ -8,6 +8,7 @@ import { getEffectiveLeagueData } from "@/lib/league/data";
 import { computePredictionLeaderboard } from "@/lib/league/prediction-leaderboard";
 import {
   getPredictionState,
+  sortPredictionMatches,
   summarizePredictions,
 } from "@/lib/league/predictions";
 import {
@@ -72,9 +73,11 @@ export default async function PronosticsPage() {
     userRankIndex >= 10
       ? { rank: userRankIndex + 1, entry: leaderboard[userRankIndex] }
       : null;
-  const weeks = Array.from(new Set(validMatches.map((m) => m.week))).sort(
-    (a, b) => a - b
+  const orderedValidMatches = sortPredictionMatches(
+    validMatches,
+    data.currentWeek
   );
+  const weeks = Array.from(new Set(orderedValidMatches.map((m) => m.week)));
   const now = new Date();
   let openCount = 0;
   let playedCount = 0;
@@ -111,100 +114,6 @@ export default async function PronosticsPage() {
         </div>
       </div>
 
-      {/* Classement pronos */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <Trophy className="h-5 w-5 text-primary" aria-hidden="true" />
-            <h2 className="font-display text-lg font-bold text-on-background">
-              Classement pronos
-            </h2>
-          </div>
-          {leaderboard.length > 0 && (
-            <span className="text-xs font-medium text-on-surface-muted tabular-nums">
-              {leaderboard.length} participant{leaderboard.length > 1 ? "s" : ""}
-            </span>
-          )}
-        </div>
-
-        {leaderboard.length === 0 ? (
-          <div className="rounded-2xl border border-outline-subtle bg-surface-card px-4 py-4 text-sm text-on-surface-muted">
-            Aucun pronostic évalué sur un match terminé pour le moment.
-          </div>
-        ) : (
-          <div className="overflow-hidden rounded-2xl border border-outline-subtle bg-surface-card">
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse text-left text-sm">
-                <thead>
-                  <tr className="border-b border-outline-subtle bg-surface-muted/80 text-[11px] font-semibold uppercase tracking-wider text-on-surface-muted">
-                    <th className="w-12 px-3 py-2.5 text-center">#</th>
-                    <th className="px-3 py-2.5">Pronostiqueur</th>
-                    <th className="px-3 py-2.5 text-right">Points</th>
-                    <th className="px-3 py-2.5 text-right">Pronos</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-outline-subtle/70">
-                  {topLeaderboard.map((entry, index) => {
-                    const isCurrentUser = Boolean(user && entry.userId === user.id);
-                    return (
-                      <tr
-                        key={entry.userId}
-                        className={
-                          isCurrentUser
-                            ? "bg-primary-container/35"
-                            : "hover:bg-surface-elevated/40"
-                        }
-                      >
-                        <td className="px-3 py-2.5 text-center font-mono text-xs font-bold tabular-nums text-primary">
-                          {index + 1}
-                        </td>
-                        <td className="px-3 py-2.5 font-medium text-on-surface">
-                          <span className="inline-flex items-center gap-2">
-                            <span>{entry.displayName}</span>
-                            {isCurrentUser && (
-                              <span className="rounded-full border border-on-primary-container/35 bg-primary-container/60 px-2 py-0.5 text-[10px] font-bold text-on-primary-container">
-                                Vous
-                              </span>
-                            )}
-                          </span>
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono text-xs font-bold tabular-nums text-primary sm:text-sm">
-                          {entry.points}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-on-surface-muted">
-                          {entry.total}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {userEntryOutsideTop && (
-                    <tr className="border-t-2 border-outline bg-primary-container/35">
-                      <td className="px-3 py-2.5 text-center font-mono text-xs font-bold tabular-nums text-primary">
-                        {userEntryOutsideTop.rank}
-                      </td>
-                      <td className="px-3 py-2.5 font-medium text-on-surface">
-                        <span className="inline-flex items-center gap-2">
-                          <span>{userEntryOutsideTop.entry.displayName}</span>
-                          <span className="rounded-full border border-on-primary-container/35 bg-primary-container/60 px-2 py-0.5 text-[10px] font-bold text-on-primary-container">
-                            Vous
-                          </span>
-                        </span>
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono text-xs font-bold tabular-nums text-primary sm:text-sm">
-                        {userEntryOutsideTop.entry.points}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-on-surface-muted">
-                        {userEntryOutsideTop.entry.total}
-                      </td>
-                    </tr>
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
-      </section>
-
       {weeks.length > 1 && (
         <nav
           aria-label={fr.predictions.weekNavLabel}
@@ -229,7 +138,7 @@ export default async function PronosticsPage() {
       )}
 
       {weeks.map((week) => {
-        const weekMatches = validMatches.filter((m) => m.week === week);
+        const weekMatches = orderedValidMatches.filter((m) => m.week === week);
         return (
           <section
             key={week}
@@ -238,6 +147,11 @@ export default async function PronosticsPage() {
           >
             <h2 className="font-display text-lg font-bold text-on-background">
               {fr.predictions.weekN(week)}
+              {week === data.currentWeek && (
+                <span className="ml-2 inline-flex rounded-full border border-on-primary-container/35 bg-primary-container/60 px-2 py-0.5 align-middle text-[11px] font-bold text-on-primary-container">
+                  {fr.predictions.currentWeekLabel}
+                </span>
+              )}
             </h2>
 
             <div className="grid gap-3 md:grid-cols-2">
@@ -468,6 +382,100 @@ export default async function PronosticsPage() {
           </section>
         );
       })}
+
+      {/* Classement pronos */}
+      <section className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Trophy className="h-5 w-5 text-primary" aria-hidden="true" />
+            <h2 className="font-display text-lg font-bold text-on-background">
+              Classement pronos
+            </h2>
+          </div>
+          {leaderboard.length > 0 && (
+            <span className="text-xs font-medium text-on-surface-muted tabular-nums">
+              {leaderboard.length} participant{leaderboard.length > 1 ? "s" : ""}
+            </span>
+          )}
+        </div>
+
+        {leaderboard.length === 0 ? (
+          <div className="rounded-2xl border border-outline-subtle bg-surface-card px-4 py-4 text-sm text-on-surface-muted">
+            Aucun pronostic évalué sur un match terminé pour le moment.
+          </div>
+        ) : (
+          <div className="overflow-hidden rounded-2xl border border-outline-subtle bg-surface-card">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-left text-sm">
+                <thead>
+                  <tr className="border-b border-outline-subtle bg-surface-muted/80 text-[11px] font-semibold uppercase tracking-wider text-on-surface-muted">
+                    <th className="w-12 px-3 py-2.5 text-center">#</th>
+                    <th className="px-3 py-2.5">Pronostiqueur</th>
+                    <th className="px-3 py-2.5 text-right">Points</th>
+                    <th className="px-3 py-2.5 text-right">Pronos</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-outline-subtle/70">
+                  {topLeaderboard.map((entry, index) => {
+                    const isCurrentUser = Boolean(user && entry.userId === user.id);
+                    return (
+                      <tr
+                        key={entry.userId}
+                        className={
+                          isCurrentUser
+                            ? "bg-primary-container/35"
+                            : "hover:bg-surface-elevated/40"
+                        }
+                      >
+                        <td className="px-3 py-2.5 text-center font-mono text-xs font-bold tabular-nums text-primary">
+                          {index + 1}
+                        </td>
+                        <td className="px-3 py-2.5 font-medium text-on-surface">
+                          <span className="inline-flex items-center gap-2">
+                            <span>{entry.displayName}</span>
+                            {isCurrentUser && (
+                              <span className="rounded-full border border-on-primary-container/35 bg-primary-container/60 px-2 py-0.5 text-[10px] font-bold text-on-primary-container">
+                                Vous
+                              </span>
+                            )}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono text-xs font-bold tabular-nums text-primary sm:text-sm">
+                          {entry.points}
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-on-surface-muted">
+                          {entry.total}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                  {userEntryOutsideTop && (
+                    <tr className="border-t-2 border-outline bg-primary-container/35">
+                      <td className="px-3 py-2.5 text-center font-mono text-xs font-bold tabular-nums text-primary">
+                        {userEntryOutsideTop.rank}
+                      </td>
+                      <td className="px-3 py-2.5 font-medium text-on-surface">
+                        <span className="inline-flex items-center gap-2">
+                          <span>{userEntryOutsideTop.entry.displayName}</span>
+                          <span className="rounded-full border border-on-primary-container/35 bg-primary-container/60 px-2 py-0.5 text-[10px] font-bold text-on-primary-container">
+                            Vous
+                          </span>
+                        </span>
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono text-xs font-bold tabular-nums text-primary sm:text-sm">
+                        {userEntryOutsideTop.entry.points}
+                      </td>
+                      <td className="px-3 py-2.5 text-right font-mono text-xs tabular-nums text-on-surface-muted">
+                        {userEntryOutsideTop.entry.total}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

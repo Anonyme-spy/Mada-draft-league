@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
+import type { Match } from "../lib/sheet/schemas";
 import {
   getMatchWinner,
   getPredictionState,
   isValidPick,
+  sortPredictionMatches,
   summarizePredictions,
 } from "../lib/league/predictions";
 
@@ -162,5 +164,99 @@ describe("summarizePredictions", () => {
         [1, 2]
       )
     ).toEqual({ winnerCoachId: null, total: 2, correct: 0, winnerPercent: null });
+  });
+});
+
+describe("sortPredictionMatches", () => {
+  const makeMatch = (
+    id: string,
+    week: number,
+    status: Match["status"]
+  ): Match => ({ id, week, status, coachAId: 1, coachBId: 2 });
+
+  it("puts the current week first and sorts other weeks ascending", () => {
+    const matches = [
+      makeMatch("w1", 1, "played"),
+      makeMatch("w4", 4, "scheduled"),
+      makeMatch("w3", 3, "played"),
+      makeMatch("w2", 2, "scheduled"),
+      makeMatch("w5", 5, "played"),
+    ];
+
+    expect(sortPredictionMatches(matches, 3).map((m) => m.id)).toEqual([
+      "w3",
+      "w1",
+      "w2",
+      "w4",
+      "w5",
+    ]);
+  });
+
+  it("keeps other weeks ascending when the current week is absent", () => {
+    const matches = [
+      makeMatch("w4", 4, "scheduled"),
+      makeMatch("w1", 1, "played"),
+      makeMatch("w2", 2, "scheduled"),
+    ];
+
+    expect(sortPredictionMatches(matches, 3).map((m) => m.id)).toEqual([
+      "w1",
+      "w2",
+      "w4",
+    ]);
+  });
+
+  it("orders scheduled before played within each week only", () => {
+    const matches = [
+      makeMatch("w1-played", 1, "played"),
+      makeMatch("w1-scheduled", 1, "scheduled"),
+      makeMatch("w2-played", 2, "played"),
+      makeMatch("w2-scheduled", 2, "scheduled"),
+    ];
+
+    expect(sortPredictionMatches(matches, 1).map((m) => m.id)).toEqual([
+      "w1-scheduled",
+      "w1-played",
+      "w2-scheduled",
+      "w2-played",
+    ]);
+  });
+
+  it("preserves source order for equal-priority matches", () => {
+    const matches = [
+      makeMatch("a", 2, "scheduled"),
+      makeMatch("b", 2, "scheduled"),
+      makeMatch("c", 2, "played"),
+      makeMatch("d", 2, "played"),
+      makeMatch("e", 1, "scheduled"),
+      makeMatch("f", 1, "scheduled"),
+    ];
+
+    expect(sortPredictionMatches(matches, 2).map((m) => m.id)).toEqual([
+      "a",
+      "b",
+      "c",
+      "d",
+      "e",
+      "f",
+    ]);
+  });
+
+  it("returns an empty array for empty input", () => {
+    expect(sortPredictionMatches([], 3)).toEqual([]);
+  });
+
+  it("does not mutate the input array", () => {
+    const matches = [
+      makeMatch("w1-played", 1, "played"),
+      makeMatch("w3-scheduled", 3, "scheduled"),
+      makeMatch("w2-played", 2, "played"),
+    ];
+    const before = matches.map((m) => ({ ...m }));
+
+    const sorted = sortPredictionMatches(matches, 3);
+
+    expect(matches).toEqual(before);
+    expect(sorted).not.toBe(matches);
   });
 });

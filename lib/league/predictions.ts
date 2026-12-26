@@ -50,3 +50,18 @@ export function summarizePredictions(
 
   return { winnerCoachId, total, correct, winnerPercent };
 }
+
+export function sortPredictionMatches(
+  matches: Match[],
+  currentWeek: number
+): Match[] {
+  return [...matches].sort((a, b) => {
+    const aCurrent = a.week === currentWeek ? 0 : 1;
+    const bCurrent = b.week === currentWeek ? 0 : 1;
+    if (aCurrent !== bCurrent) return aCurrent - bCurrent;
+    if (a.week !== b.week) return a.week - b.week;
+    const aScheduled = a.status === "scheduled" ? 0 : 1;
+    const bScheduled = b.status === "scheduled" ? 0 : 1;
+    return aScheduled - bScheduled;
+  });
+}
