@@ -8,6 +8,7 @@ import { PokemonSprite } from "@/components/league/PokemonSprite";
 import { TypeChip } from "@/components/league/TypeChip";
 import { fr } from "@/lib/i18n/fr";
 import { getEffectiveLeagueData, getLeagueData } from "@/lib/league/data";
+import { orientMatchForCoach } from "@/lib/league/match-orientation";
 
 export async function generateStaticParams() {
   const data = await getLeagueData();
@@ -195,14 +196,17 @@ export default async function CoachProfilePage({
             {fr.coaches.scheduleTitle}
           </h2>
           <div className="grid gap-3 md:grid-cols-2">
-            {coachMatches.map((m) => (
-              <MatchCard
-                key={m.id}
-                match={m}
-                coachA={coachMap.get(m.coachAId)}
-                coachB={coachMap.get(m.coachBId)}
-              />
-            ))}
+            {coachMatches.map((m) => {
+              const oriented = orientMatchForCoach(m, coach.id);
+              return (
+                <MatchCard
+                  key={m.id}
+                  match={oriented}
+                  coachA={coachMap.get(oriented.coachAId)}
+                  coachB={coachMap.get(oriented.coachBId)}
+                />
+              );
+            })}
           </div>
         </section>
       )}
