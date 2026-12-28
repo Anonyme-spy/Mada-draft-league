@@ -9,6 +9,7 @@ import { TypeChip } from "@/components/league/TypeChip";
 import { fr } from "@/lib/i18n/fr";
 import { getEffectiveLeagueData, getLeagueData } from "@/lib/league/data";
 import { orientMatchForCoach } from "@/lib/league/match-orientation";
+import { formatWinRate } from "@/lib/league/pokemon-stats";
 
 export async function generateStaticParams() {
   const data = await getLeagueData();
@@ -130,6 +131,10 @@ export default async function CoachProfilePage({
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {roster.map((pick) => {
             const stat = statsByPoke.get(pick.pokemon.displayName.toLowerCase());
+            const gamesPlayed = stat?.gamesPlayed ?? 0;
+            const gamesWon = stat?.gamesWon;
+            const kills = stat?.kills ?? 0;
+            const deaths = stat?.deaths ?? 0;
             return (
               <div
                 key={pick.pokemon.displayName}
@@ -171,11 +176,9 @@ export default async function CoachProfilePage({
                   </span>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between border-t border-outline-subtle/70 pt-2.5 text-xs text-on-surface-muted">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1 border-t border-outline-subtle/70 pt-2.5 text-xs text-on-surface-muted">
                   <span className="font-mono tabular-nums">
-                    {stat
-                      ? `${stat.gamesPlayed} ${fr.coaches.statsSummary.gp} • ${stat.kills}K/${stat.deaths}D`
-                      : "0 MJ • 0K/0D"}
+                    {`${gamesPlayed} ${fr.coaches.statsSummary.gp} • ${gamesWon ?? "—"} ${fr.coaches.statsSummary.gw} • ${kills}${fr.coaches.statsSummary.k}/${deaths}${fr.coaches.statsSummary.d} • ${fr.coaches.statsSummary.winRate} ${formatWinRate(stat?.gamesWon, gamesPlayed)}`}
                   </span>
                   {pick.pokemon.baseStats && (
                     <span className="font-mono text-[11px] tabular-nums text-on-surface-card">

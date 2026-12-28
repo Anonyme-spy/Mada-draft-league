@@ -6,6 +6,7 @@ import { Crown, ExternalLink, Search, X } from "lucide-react";
 import { PokemonSprite } from "@/components/league/PokemonSprite";
 import { TypeChip } from "@/components/league/TypeChip";
 import { fr } from "@/lib/i18n/fr";
+import { formatWinRate } from "@/lib/league/pokemon-stats";
 import { POKEMON_TYPE_STYLES } from "@/lib/pokemon/types";
 import type { BaseStats } from "@/lib/sheet/schemas";
 
@@ -20,6 +21,7 @@ export interface DraftedPokemonItem {
   coachSlug: string;
   teamName: string;
   gamesPlayed: number;
+  gamesWon?: number;
   kills: number;
   deaths: number;
   diff: number;
@@ -370,9 +372,20 @@ export function PokemonExplorer({ items }: { items: DraftedPokemonItem[] }) {
             </div>
 
             {/* Match Stats */}
-            <div className="grid grid-cols-4 gap-2">
+            <div className="grid grid-cols-3 gap-2">
               {[
                 { label: fr.coaches.statsSummary.gp, val: selectedPokemon.gamesPlayed },
+                {
+                  label: fr.coaches.statsSummary.gw,
+                  val: selectedPokemon.gamesWon ?? "—",
+                },
+                {
+                  label: fr.coaches.statsSummary.winRate,
+                  val: formatWinRate(
+                    selectedPokemon.gamesWon,
+                    selectedPokemon.gamesPlayed
+                  ),
+                },
                 { label: fr.coaches.statsSummary.k, val: selectedPokemon.kills },
                 { label: fr.coaches.statsSummary.d, val: selectedPokemon.deaths },
                 {

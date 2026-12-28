@@ -334,10 +334,12 @@ export const fr = {
       spe: "Vit",
     },
     statsSummary: {
-      gp: "MJ",
+      gp: "GP",
+      gw: "GW",
       k: "K",
       d: "D",
       diff: "+/-",
+      winRate: "Taux V",
     },
   },
   pokemon: {

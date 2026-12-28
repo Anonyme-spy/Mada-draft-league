@@ -34,6 +34,7 @@ export default async function PokemonPage() {
         coachSlug: coach.slug,
         teamName: coachMap.get(coach.id)?.teamName ?? coach.name,
         gamesPlayed: stat?.gamesPlayed ?? 0,
+        gamesWon: stat?.gamesWon,
         kills: stat?.kills ?? 0,
         deaths: stat?.deaths ?? 0,
         diff: stat?.diff ?? 0,
