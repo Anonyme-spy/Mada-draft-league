@@ -80,6 +80,7 @@ export const PokemonStatSchema = z.object({
   cost: z.number().int().nonnegative().optional(),
   types: z.array(z.string()).default([]),
   gamesPlayed: z.number().int().nonnegative(),
+  gamesWon: z.number().int().nonnegative().default(0),
   kills: z.number().int().nonnegative(),
   deaths: z.number().int().nonnegative(),
   diff: z.number().int(),

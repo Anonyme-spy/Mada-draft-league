@@ -69,4 +69,28 @@ describe("parseSheetGrid on Season 3 fixture", () => {
     expect(breakData.currentWeek).toBe(1);
     expect(breakData.isBreakWeek).toBe(true);
   });
+
+  it("parses GP, GW, K and D from coach tab stat columns", () => {
+    const grid = loadXlsxFixture();
+    const tab = grid.Anonymespy!.map((row) => [...row]);
+    // Row 6: Mega Froslass; cols R..U (indexes 17..20) = GP, GW, K, D.
+    tab[5]![17] = 7;
+    tab[5]![18] = 1;
+    tab[5]![19] = 2;
+    tab[5]![20] = 6;
+
+    const parsed = parseSheetGrid({ ...grid, Anonymespy: tab }, "fixture");
+    const coach = parsed.coaches.find((c) => c.name === "Anonymespy")!;
+    const stat = parsed.pokemonStats.find(
+      (s) => s.coachId === coach.id && s.pokemon === "Mega Froslass"
+    );
+
+    expect(stat).toMatchObject({
+      gamesPlayed: 7,
+      gamesWon: 1,
+      kills: 2,
+      deaths: 6,
+      diff: -4,
+    });
+  });
 });

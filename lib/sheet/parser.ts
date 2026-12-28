@@ -161,17 +161,19 @@ function parseCoachTabs(
           },
         });
 
-        const gp = asInt(cell(tab, r, 17)) ?? 0;
-        const kills = asInt(cell(tab, r, 18)) ?? 0;
-        const deaths = asInt(cell(tab, r, 19)) ?? 0;
-        const diff = asInt(cell(tab, r, 20)) ?? kills - deaths;
+        const gamesPlayed = asInt(cell(tab, r, 17)) ?? 0; // R: GP
+        const gamesWon = asInt(cell(tab, r, 18)) ?? 0; // S: GW
+        const kills = asInt(cell(tab, r, 19)) ?? 0; // T: K
+        const deaths = asInt(cell(tab, r, 20)) ?? 0; // U: D
+        const diff = kills - deaths;
         statsFromTabs.push({
           coachId: coach.id,
           pokemon: displayName,
           spriteId,
           cost,
           types,
-          gamesPlayed: gp,
+          gamesPlayed,
+          gamesWon,
           kills,
           deaths,
           diff,
