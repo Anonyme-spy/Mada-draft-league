@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/layout/NavigationLink";
 import { ArrowRight, Megaphone, Sparkles, Trophy } from "lucide-react";
 import { MatchCard } from "@/components/league/MatchCard";
 import { StandingsTable } from "@/components/league/StandingsTable";

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/layout/NavigationLink";
 import { CoachAvatar } from "@/components/league/CoachAvatar";
 import { fr } from "@/lib/i18n/fr";
 import type { Coach, Match } from "@/lib/sheet/schemas";

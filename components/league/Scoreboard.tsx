@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/layout/NavigationLink";
 import type { Coach, Match } from "@/lib/sheet/schemas";
 
 export function Scoreboard({ week, weeks, matches, coachMap }: {

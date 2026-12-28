@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/layout/NavigationLink";
 import { redirect } from "next/navigation";
 import { AlertCircle, Award, CheckCircle2, Clock, ShieldCheck } from "lucide-react";
-import { DiscordButton } from "@/components/auth/DiscordButton";
+import { SocialAuthButton } from "@/components/auth/SocialAuthButton";
 import { SignOutButton } from "@/components/auth/SignOutButton";
 import { CoachLinkRequestForm } from "@/components/profile/CoachLinkRequestForm";
 import { ProfileForm } from "@/components/profile/ProfileForm";
@@ -151,7 +151,7 @@ export default async function ComptePage({
                   <p className="text-on-surface-muted">
                     {fr.account.discordNotLinked}
                   </p>
-                  <DiscordButton mode="link" />
+                  <SocialAuthButton provider="discord" mode="link" />
                 </div>
               )}
             </div>

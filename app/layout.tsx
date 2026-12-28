@@ -11,6 +11,9 @@ const plex = IBM_Plex_Mono({ subsets: ["latin"], weight: ["500", "600"], variabl
 const themeScript = `try{if(localStorage.getItem("mdg-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
 
 export const metadata: Metadata = {
+  metadataBase: new URL(
+    process.env.NEXT_PUBLIC_SITE_URL || "https://mdg-draft-league.anonymespy.tech"
+  ),
   title: {
     default: "MDG Draft League — Saison 3",
     template: "%s — MDG Draft League",

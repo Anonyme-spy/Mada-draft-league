@@ -22,7 +22,18 @@ export type CoachLinkMutationResult =
   | { ok: true }
   | { ok: false; error: "not_found" | "invalid_state" | "conflict" };
 
-function mapRowToCoachLink(row: any): CoachLink {
+type CoachLinkDbRow = {
+  id: number | string;
+  user_id: string;
+  coach_id: number | string;
+  discord_account_id: string | null;
+  status: CoachLinkStatus;
+  requested_at: Date;
+  reviewed_by: string | null;
+  reviewed_at: Date | null;
+};
+
+function mapRowToCoachLink(row: CoachLinkDbRow): CoachLink {
   return {
     id: Number(row.id),
     userId: row.user_id,
@@ -39,7 +50,7 @@ export async function listCoachLinksForUser(userId: string): Promise<CoachLink[]
   if (!process.env.DATABASE_URL) return [];
 
   const db = getDb();
-  const result = await db.query<any>(
+  const result = await db.query<CoachLinkDbRow>(
     `SELECT id, user_id, coach_id, discord_account_id, status, requested_at, reviewed_by, reviewed_at
      FROM coach_links
      WHERE user_id = $1
@@ -51,19 +62,13 @@ export async function listCoachLinksForUser(userId: string): Promise<CoachLink[]
 
 export async function listCoachLinksForAdmin(): Promise<AdminCoachLink[]> {
   const db = getDb();
-  const result = await db.query<{
-    id: number;
-    user_id: string;
-    coach_id: number;
-    discord_account_id: string | null;
-    status: CoachLinkStatus;
-    requested_at: Date;
-    reviewed_by: string | null;
-    reviewed_at: Date | null;
-    profile_display_name: string | null;
-    user_email: string | null;
-    user_name: string | null;
-  }>(
+  const result = await db.query<
+    CoachLinkDbRow & {
+      profile_display_name: string | null;
+      user_email: string | null;
+      user_name: string | null;
+    }
+  >(
     `SELECT
        cl.id, cl.user_id, cl.coach_id, cl.discord_account_id, cl.status,
        cl.requested_at, cl.reviewed_by, cl.reviewed_at,
@@ -76,16 +81,7 @@ export async function listCoachLinksForAdmin(): Promise<AdminCoachLink[]> {
      ORDER BY cl.requested_at DESC`
   );
   return result.rows.map((row) => ({
-    ...mapRowToCoachLink({
-      id: row.id,
-      user_id: row.user_id,
-      coach_id: row.coach_id,
-      discord_account_id: row.discord_account_id,
-      status: row.status,
-      requested_at: row.requested_at,
-      reviewed_by: row.reviewed_by,
-      reviewed_at: row.reviewed_at,
-    }),
+    ...mapRowToCoachLink(row),
     userEmail: row.user_email,
     userName: row.user_name,
     profileDisplayName: row.profile_display_name,
@@ -103,7 +99,7 @@ export async function createCoachLinkRequest(input: {
     await client.query("BEGIN");
 
     // Check if user already has pending or approved link
-    const userLinks = await client.query<any>(
+    const userLinks = await client.query<{ id: number; status: CoachLinkStatus }>(
       `SELECT id, status FROM coach_links WHERE user_id = $1 AND status IN ('pending', 'approved')`,
       [input.userId]
     );
@@ -113,7 +109,7 @@ export async function createCoachLinkRequest(input: {
     }
 
     // Check if target coach already has an approved link
-    const coachLinks = await client.query<any>(
+    const coachLinks = await client.query<{ id: number }>(
       `SELECT id FROM coach_links WHERE coach_id = $1 AND status = 'approved'`,
       [input.coachId]
     );
@@ -123,7 +119,7 @@ export async function createCoachLinkRequest(input: {
     }
 
     // Insert the new pending link
-    const insertResult = await client.query<any>(
+    const insertResult = await client.query<CoachLinkDbRow>(
       `INSERT INTO coach_links (user_id, coach_id, discord_account_id, status, requested_at)
        VALUES ($1, $2, $3, 'pending', now())
        RETURNING id, user_id, coach_id, discord_account_id, status, requested_at, reviewed_by, reviewed_at`,
@@ -150,7 +146,12 @@ export async function approveCoachLink(
     await client.query("BEGIN");
 
     // Lock the target row
-    const targetResult = await client.query<any>(
+    const targetResult = await client.query<{
+      id: number;
+      user_id: string;
+      coach_id: number;
+      status: CoachLinkStatus;
+    }>(
       `SELECT id, user_id, coach_id, status FROM coach_links WHERE id = $1 FOR UPDATE`,
       [linkId]
     );
@@ -167,8 +168,8 @@ export async function approveCoachLink(
     }
 
     // Check for existing approved link for same user or coach
-    const conflictResult = await client.query<any>(
-      `SELECT 1 FROM coach_links
+    const conflictResult = await client.query<{ found: number }>(
+      `SELECT 1 AS found FROM coach_links
        WHERE status = 'approved'
        AND (user_id = $1 OR coach_id = $2)
        AND id != $3`,
@@ -191,7 +192,7 @@ export async function approveCoachLink(
     );
 
     // Approve the target link
-    const updateResult = await client.query<any>(
+    const updateResult = await client.query<{ id: number }>(
       `UPDATE coach_links
        SET status = 'approved', reviewed_by = $1, reviewed_at = now()
        WHERE id = $2
@@ -206,12 +207,62 @@ export async function approveCoachLink(
 
     await client.query("COMMIT");
     return { ok: true };
-  } catch (e: any) {
+  } catch (e) {
     await client.query("ROLLBACK");
     // Handle unique constraint violation (23505)
-    if (e.code === "23505") {
+    if (typeof e === "object" && e !== null && "code" in e && e.code === "23505") {
       return { ok: false, error: "conflict" };
     }
+    throw e;
+  } finally {
+    client.release();
+  }
+}
+
+async function transitionCoachLinkToRejected(
+  linkId: number,
+  adminEmail: string,
+  expectedStatus: "pending" | "approved"
+): Promise<CoachLinkMutationResult> {
+  const db = getDb();
+  const client = await db.connect();
+  try {
+    await client.query("BEGIN");
+
+    const targetResult = await client.query<{
+      id: number;
+      status: CoachLinkStatus;
+    }>(
+      `SELECT id, status FROM coach_links WHERE id = $1 FOR UPDATE`,
+      [linkId]
+    );
+
+    if (targetResult.rows.length === 0) {
+      await client.query("ROLLBACK");
+      return { ok: false, error: "not_found" };
+    }
+
+    if (targetResult.rows[0].status !== expectedStatus) {
+      await client.query("ROLLBACK");
+      return { ok: false, error: "invalid_state" };
+    }
+
+    const updateResult = await client.query(
+      `UPDATE coach_links
+       SET status = 'rejected', reviewed_by = $1, reviewed_at = now()
+       WHERE id = $2`,
+      [adminEmail, linkId]
+    );
+
+    if (updateResult.rowCount === 0) {
+      await client.query("ROLLBACK");
+      return { ok: false, error: "not_found" };
+    }
+
+    await client.query("COMMIT");
+    return { ok: true };
+  } catch (e) {
+    await client.query("ROLLBACK");
     throw e;
   } finally {
     client.release();
@@ -222,92 +273,12 @@ export async function rejectCoachLink(
   linkId: number,
   adminEmail: string
 ): Promise<CoachLinkMutationResult> {
-  const db = getDb();
-  const client = await db.connect();
-  try {
-    await client.query("BEGIN");
-
-    const targetResult = await client.query<any>(
-      `SELECT id, status FROM coach_links WHERE id = $1 FOR UPDATE`,
-      [linkId]
-    );
-
-    if (targetResult.rows.length === 0) {
-      await client.query("ROLLBACK");
-      return { ok: false, error: "not_found" };
-    }
-
-    const target = targetResult.rows[0];
-    if (target.status !== "pending") {
-      await client.query("ROLLBACK");
-      return { ok: false, error: "invalid_state" };
-    }
-
-    const updateResult = await client.query(
-      `UPDATE coach_links
-       SET status = 'rejected', reviewed_by = $1, reviewed_at = now()
-       WHERE id = $2`,
-      [adminEmail, linkId]
-    );
-
-    if (updateResult.rowCount === 0) {
-      await client.query("ROLLBACK");
-      return { ok: false, error: "not_found" };
-    }
-
-    await client.query("COMMIT");
-    return { ok: true };
-  } catch (e) {
-    await client.query("ROLLBACK");
-    throw e;
-  } finally {
-    client.release();
-  }
+  return transitionCoachLinkToRejected(linkId, adminEmail, "pending");
 }
 
 export async function revokeCoachLink(
   linkId: number,
   adminEmail: string
 ): Promise<CoachLinkMutationResult> {
-  const db = getDb();
-  const client = await db.connect();
-  try {
-    await client.query("BEGIN");
-
-    const targetResult = await client.query<any>(
-      `SELECT id, status FROM coach_links WHERE id = $1 FOR UPDATE`,
-      [linkId]
-    );
-
-    if (targetResult.rows.length === 0) {
-      await client.query("ROLLBACK");
-      return { ok: false, error: "not_found" };
-    }
-
-    const target = targetResult.rows[0];
-    if (target.status !== "approved") {
-      await client.query("ROLLBACK");
-      return { ok: false, error: "invalid_state" };
-    }
-
-    const updateResult = await client.query(
-      `UPDATE coach_links
-       SET status = 'rejected', reviewed_by = $1, reviewed_at = now()
-       WHERE id = $2`,
-      [adminEmail, linkId]
-    );
-
-    if (updateResult.rowCount === 0) {
-      await client.query("ROLLBACK");
-      return { ok: false, error: "not_found" };
-    }
-
-    await client.query("COMMIT");
-    return { ok: true };
-  } catch (e) {
-    await client.query("ROLLBACK");
-    throw e;
-  } finally {
-    client.release();
-  }
+  return transitionCoachLinkToRejected(linkId, adminEmail, "approved");
 }

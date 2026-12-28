@@ -6,7 +6,7 @@ import {
   isAdminSessionUser,
   type SessionUser,
 } from "@/lib/auth/session";
-import { getLeagueData } from "@/lib/league/data";
+import { getEffectiveLeagueData, getLeagueData } from "@/lib/league/data";
 import { refreshLeagueData } from "@/lib/league/revalidate";
 import { parseAntananarivoDateTime } from "@/lib/time/antananarivo";
 import {
@@ -51,7 +51,7 @@ export async function saveKickoffAction(
     return { ok: false, error: fr.admin.errors.invalidDate };
   }
 
-  const data = await getLeagueData();
+  const data = await getEffectiveLeagueData();
   const match = data.matches.find((m) => m.id === matchKey);
   if (!match) {
     return { ok: false, error: fr.admin.errors.matchNotFound };

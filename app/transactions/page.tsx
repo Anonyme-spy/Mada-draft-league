@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/layout/NavigationLink";
 import { TransactionBoard } from "@/components/transactions/TransactionBoard";
 import { getSessionUser } from "@/lib/auth/session";
 import { listCoachLinksForUser } from "@/lib/coach-links/repository";

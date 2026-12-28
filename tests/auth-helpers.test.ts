@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { getNeonAuthConfig } from "../lib/auth/config";
 import {
-  buildDiscordCallbackUrl,
-  getDiscordAuthErrorMessage,
-} from "../lib/auth/discord";
+  buildSocialCallbackUrl,
+  getSocialAuthErrorMessage,
+} from "../lib/auth/social";
 import { sanitizeRedirectTo } from "../lib/auth/redirect";
 import { isAdminEmail } from "../lib/admin/emails";
 import { fr } from "../lib/i18n/fr";
@@ -112,77 +112,101 @@ describe("getNeonAuthConfig", () => {
   });
 });
 
-describe("Discord OAuth helpers", () => {
-  it("builds an internal callback with a sanitized redirect destination", () => {
-    const callback = new URL(
-      buildDiscordCallbackUrl(
-        "https://mdg.example",
-        "signin",
-        "/classement?week=2#top"
-      )
-    );
+describe("social OAuth helpers", () => {
+  const providers = ["discord", "google"] as const;
 
-    expect(callback.origin).toBe("https://mdg.example");
-    expect(callback.pathname).toBe("/compte");
-    expect(callback.searchParams.get("redirectTo")).toBe(
-      "/classement?week=2#top"
-    );
+  it("builds an internal callback with a sanitized redirect destination", () => {
+    for (const _provider of providers) {
+      const callback = new URL(
+        buildSocialCallbackUrl(
+          "https://mdg.example",
+          "signin",
+          "/classement?week=2#top"
+        )
+      );
+
+      expect(callback.origin).toBe("https://mdg.example");
+      expect(callback.pathname).toBe("/compte");
+      expect(callback.searchParams.get("redirectTo")).toBe(
+        "/classement?week=2#top"
+      );
+    }
   });
 
   it("rejects external redirects and omits redirects from account linking", () => {
-    const externalRedirect = new URL(
-      buildDiscordCallbackUrl(
-        "https://mdg.example",
-        "signin",
-        "https://attacker.example"
-      )
-    );
-    const linkingCallback = new URL(
-      buildDiscordCallbackUrl(
-        "https://mdg.example",
-        "link",
-        "/admin"
-      )
-    );
+    for (const _provider of providers) {
+      const externalRedirect = new URL(
+        buildSocialCallbackUrl(
+          "https://mdg.example",
+          "signin",
+          "https://attacker.example"
+        )
+      );
+      const linkingCallback = new URL(
+        buildSocialCallbackUrl("https://mdg.example", "link", "/admin")
+      );
 
-    expect(externalRedirect.search).toBe("");
-    expect(linkingCallback.search).toBe("");
+      expect(externalRedirect.search).toBe("");
+      expect(linkingCallback.search).toBe("");
+    }
   });
 
   it("rejects callback origins with non-web protocols or credentials", () => {
     expect(() =>
-      buildDiscordCallbackUrl("javascript:alert(1)", "signin")
+      buildSocialCallbackUrl("javascript:alert(1)", "signin")
     ).toThrow("HTTP or HTTPS");
     expect(() =>
-      buildDiscordCallbackUrl("https://user:pass@mdg.example", "signin")
+      buildSocialCallbackUrl("https://user:pass@mdg.example", "signin")
     ).toThrow("HTTP or HTTPS");
   });
 
-  it("maps known errors to safe user-facing messages", () => {
-    expect(
-      getDiscordAuthErrorMessage({ oauthError: "access_denied" }, "signin")
-    ).toBe(fr.auth.errors.discordCancelled);
-    expect(
-      getDiscordAuthErrorMessage(
-        { error: { code: "account_already_linked_to_different_user" } },
-        "link"
-      )
-    ).toBe(fr.auth.errors.discordAlreadyLinked);
-  });
+  it("maps known errors to safe provider-specific user-facing messages", () => {
+    const expected = {
+      discord: {
+        cancelled: fr.auth.errors.discordCancelled,
+        alreadyLinked: fr.auth.errors.discordAlreadyLinked,
+        linkFailed: fr.auth.errors.discordLinkFailed,
+        failed: fr.auth.errors.discordFailed,
+      },
+      google: {
+        cancelled: fr.auth.errors.googleCancelled,
+        alreadyLinked: fr.auth.errors.googleAlreadyLinked,
+        linkFailed: fr.auth.errors.googleLinkFailed,
+        failed: fr.auth.errors.googleFailed,
+      },
+    } as const;
 
-  it("does not expose unknown provider error details", () => {
-    expect(
-      getDiscordAuthErrorMessage(
-        { message: "provider-secret-and-token", code: "unexpected" },
-        "link"
-      )
-    ).toBe(fr.auth.errors.discordLinkFailed);
-    expect(
-      getDiscordAuthErrorMessage(
-        { message: "provider-secret-and-token" },
-        "signin"
-      )
-    ).toBe(fr.auth.errors.discordFailed);
+    for (const provider of providers) {
+      const messages = expected[provider];
+      expect(
+        getSocialAuthErrorMessage(
+          { oauthError: "access_denied" },
+          provider,
+          "signin"
+        )
+      ).toBe(messages.cancelled);
+      expect(
+        getSocialAuthErrorMessage(
+          { error: { code: "account_already_linked_to_different_user" } },
+          provider,
+          "link"
+        )
+      ).toBe(messages.alreadyLinked);
+      expect(
+        getSocialAuthErrorMessage(
+          { message: "provider-secret-and-token", code: "unexpected" },
+          provider,
+          "link"
+        )
+      ).toBe(messages.linkFailed);
+      expect(
+        getSocialAuthErrorMessage(
+          { message: "provider-secret-and-token" },
+          provider,
+          "signin"
+        )
+      ).toBe(messages.failed);
+    }
   });
 });
 

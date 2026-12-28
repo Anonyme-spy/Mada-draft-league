@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/layout/NavigationLink";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { CoachAvatar } from "@/components/league/CoachAvatar";

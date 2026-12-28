@@ -4,6 +4,8 @@ const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
   isAdminSessionUser: vi.fn(),
   getLeagueData: vi.fn(),
+  getEffectiveLeagueData: vi.fn(),
+  upsertKickoff: vi.fn(),
   refreshLeagueData: vi.fn(),
   revalidatePath: vi.fn(),
   reviewTransactionProposal: vi.fn(),
@@ -20,6 +22,7 @@ vi.mock("@/lib/auth/session", () => ({
 
 vi.mock("@/lib/league/data", () => ({
   getLeagueData: mocks.getLeagueData,
+  getEffectiveLeagueData: mocks.getEffectiveLeagueData,
 }));
 
 vi.mock("@/lib/league/revalidate", () => ({
@@ -31,7 +34,7 @@ vi.mock("next/cache", () => ({
 }));
 
 vi.mock("@/lib/predictions/repository", () => ({
-  upsertKickoff: vi.fn(),
+  upsertKickoff: mocks.upsertKickoff,
   deleteKickoff: vi.fn(),
 }));
 
@@ -63,6 +66,7 @@ import {
   deleteAnnouncementAction,
   publishMatchResultAction,
   refreshLeagueDataAction,
+  saveKickoffAction,
   reviewTransactionAction,
   updateDraftStateAction,
 } from "../app/admin/actions";
@@ -77,7 +81,7 @@ describe("admin actions", () => {
       image: null,
     });
     mocks.isAdminSessionUser.mockReturnValue(true);
-    mocks.getLeagueData.mockResolvedValue({
+    const league = {
       coaches: [{ id: 1, name: "Coach A", teamName: "Team A" }],
       matches: [
         {
@@ -88,7 +92,40 @@ describe("admin actions", () => {
           status: "scheduled",
         },
       ],
+    };
+    mocks.getLeagueData.mockResolvedValue(league);
+    mocks.getEffectiveLeagueData.mockResolvedValue(league);
+  });
+
+  it("uses effective league data to refuse kickoffs on overridden played matches", async () => {
+    mocks.getEffectiveLeagueData.mockResolvedValue({
+      matches: [
+        {
+          id: "w1-1-2",
+          week: 1,
+          coachAId: 1,
+          coachBId: 2,
+          status: "played",
+        },
+      ],
     });
+
+    expect(
+      await saveKickoffAction("w1-1-2", "2026-12-30T18:00")
+    ).toEqual({
+      ok: false,
+      error: "Seuls les matchs programmés peuvent recevoir un horaire.",
+    });
+    expect(mocks.getEffectiveLeagueData).toHaveBeenCalledTimes(1);
+    expect(mocks.upsertKickoff).not.toHaveBeenCalled();
+  });
+
+  it("saves kickoffs for scheduled matches", async () => {
+    expect(
+      await saveKickoffAction("w1-1-2", "2026-12-30T18:00")
+    ).toEqual({ ok: true });
+    expect(mocks.upsertKickoff).toHaveBeenCalledTimes(1);
+    expect(mocks.revalidatePath).toHaveBeenCalledWith("/pronostics");
   });
 
   it("denies non-admin callers on every new action", async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/layout/NavigationLink";
 import { useEffect, useMemo, useState } from "react";
 import { Crown, ExternalLink, Search, X } from "lucide-react";
 import { PokemonSprite } from "@/components/league/PokemonSprite";

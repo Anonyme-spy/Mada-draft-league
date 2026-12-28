@@ -27,19 +27,12 @@ async function fetchAndParseLeagueData(): Promise<LeagueData> {
     lastGoodData = parsed;
     return parsed;
   } catch (error) {
-    console.error("[MDG DL] Live Google Sheet fetch/parse failed, falling back:", error);
-    if (lastGoodData) {
-      return lastGoodData;
-    }
+    console.error("[MDG DL] Live Google Sheet fetch/parse failed:", error);
+    throw error;
   }
-
-  const fixtureGrid = loadXlsxFixture();
-  const fixtureData = parseSheetGrid(fixtureGrid, "fixture");
-  lastGoodData = fixtureData;
-  return fixtureData;
 }
 
-export const getLeagueData = unstable_cache(
+const getCachedLeagueData = unstable_cache(
   fetchAndParseLeagueData,
   ["mdg-dl-season-3-data"],
   {
@@ -47,6 +40,23 @@ export const getLeagueData = unstable_cache(
     tags: ["league-data"],
   }
 );
+
+export async function getLeagueData(): Promise<LeagueData> {
+  try {
+    const data = await getCachedLeagueData();
+    lastGoodData = data;
+    return data;
+  } catch (error) {
+    console.error("[MDG DL] Cached league data unavailable:", error);
+    if (lastGoodData) return lastGoodData;
+    if (process.env.NODE_ENV === "production") throw error;
+
+    const fixtureGrid = loadXlsxFixture();
+    const fixtureData = parseSheetGrid(fixtureGrid, "fixture");
+    lastGoodData = fixtureData;
+    return fixtureData;
+  }
+}
 
 /**
  * Returns league data with admin match overrides applied and weekly standings recomputed.

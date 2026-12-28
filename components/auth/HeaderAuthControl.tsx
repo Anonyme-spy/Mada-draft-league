@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/components/layout/NavigationLink";
 import { ShieldCheck, UserRound } from "lucide-react";
 import type { SessionUser } from "@/lib/auth/session";
 import { fr } from "@/lib/i18n/fr";

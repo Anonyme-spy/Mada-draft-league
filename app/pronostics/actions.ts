@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getSessionUser } from "@/lib/auth/session";
-import { getLeagueData } from "@/lib/league/data";
+import { getEffectiveLeagueData } from "@/lib/league/data";
 import {
   getPredictionState,
   isValidPick,
@@ -20,7 +20,7 @@ export async function savePredictionAction(
     return { ok: false, error: fr.predictions.errors.loginRequired };
   }
 
-  const data = await getLeagueData();
+  const data = await getEffectiveLeagueData();
   const match = data.matches.find((m) => m.id === matchKey);
   if (!match) {
     return { ok: false, error: fr.predictions.errors.matchNotFound };

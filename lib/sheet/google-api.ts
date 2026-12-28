@@ -58,13 +58,15 @@ export async function fetchGoogleSheetGrid(
   logoUrlRequest.searchParams.set("key", apiKey);
   logoUrlRequest.searchParams.set("valueRenderOption", "FORMULA");
   const logoRes = await fetch(logoUrlRequest.toString(), { cache: "no-store" });
-  if (logoRes.ok) {
-    const logoJson = (await logoRes.json()) as { values?: unknown[][] };
-    normalizeRows(logoJson.values).forEach((row, i) => {
-      const target = setupRows[4 + i];
-      if (target && row[0]) target[12] = row[0];
-    });
+  if (!logoRes.ok) {
+    console.warn(`Google Sheets Setup logo fetch failed (${logoRes.status})`);
+    throw new Error(`Google Sheets Setup logo fetch failed (${logoRes.status})`);
   }
+  const logoJson = (await logoRes.json()) as { values?: unknown[][] };
+  normalizeRows(logoJson.values).forEach((row, i) => {
+    const target = setupRows[4 + i];
+    if (target && row[0]) target[12] = row[0];
+  });
 
   // Discord IDs are 18-digit snowflakes; formatted values keep them as strings.
   const dataUrl = new URL(

@@ -2,7 +2,7 @@
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "schedules": {
     "refresh-league-data": {
-      "schedule": "59 23 * * 0",
+      "schedule": "0 * * * *",
       "timezone": "Indian/Antananarivo",
       "path": "/api/revalidate",
       "requestMethod": "POST"

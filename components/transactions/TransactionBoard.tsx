@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/components/layout/NavigationLink";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { ArrowRight, Plus, X } from "lucide-react";

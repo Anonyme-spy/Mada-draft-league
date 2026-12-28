@@ -1,11 +1,27 @@
 import { fr } from "@/lib/i18n/fr";
 import { sanitizeRedirectTo } from "@/lib/auth/redirect";
 
-export type DiscordAuthMode = "signin" | "link";
+export type SocialAuthProvider = "discord" | "google";
+export type SocialAuthMode = "signin" | "link";
 
-export function buildDiscordCallbackUrl(
+const ERROR_MESSAGES = {
+  discord: {
+    cancelled: fr.auth.errors.discordCancelled,
+    alreadyLinked: fr.auth.errors.discordAlreadyLinked,
+    linkFailed: fr.auth.errors.discordLinkFailed,
+    failed: fr.auth.errors.discordFailed,
+  },
+  google: {
+    cancelled: fr.auth.errors.googleCancelled,
+    alreadyLinked: fr.auth.errors.googleAlreadyLinked,
+    linkFailed: fr.auth.errors.googleLinkFailed,
+    failed: fr.auth.errors.googleFailed,
+  },
+} as const;
+
+export function buildSocialCallbackUrl(
   origin: string,
-  mode: DiscordAuthMode,
+  mode: SocialAuthMode,
   redirectTo?: string
 ): string {
   const parsedOrigin = new URL(origin);
@@ -17,7 +33,7 @@ export function buildDiscordCallbackUrl(
     parsedOrigin.search ||
     parsedOrigin.hash
   ) {
-    throw new Error("Discord callback origin must be a plain HTTP or HTTPS origin.");
+    throw new Error("Social callback origin must be a plain HTTP or HTTPS origin.");
   }
 
   const callbackUrl = new URL("/compte", parsedOrigin.origin);
@@ -47,23 +63,25 @@ function getErrorField(error: unknown, field: string): string | undefined {
   return undefined;
 }
 
-export function getDiscordAuthErrorMessage(
+export function getSocialAuthErrorMessage(
   error: unknown,
-  mode: DiscordAuthMode
+  provider: SocialAuthProvider,
+  mode: SocialAuthMode
 ): string {
+  const messages = ERROR_MESSAGES[provider];
   const oauthError = getErrorField(error, "oauthError");
   const code = getErrorField(error, "code");
 
   if (oauthError === "access_denied") {
-    return fr.auth.errors.discordCancelled;
+    return messages.cancelled;
   }
 
   if (mode === "link") {
     if (code === "account_already_linked_to_different_user") {
-      return fr.auth.errors.discordAlreadyLinked;
+      return messages.alreadyLinked;
     }
-    return fr.auth.errors.discordLinkFailed;
+    return messages.linkFailed;
   }
 
-  return fr.auth.errors.discordFailed;
+  return messages.failed;
 }

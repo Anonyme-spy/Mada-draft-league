@@ -71,4 +71,26 @@ describe("fetchGoogleSheetGrid", () => {
     expect(dataRequest).toContain("valueRenderOption=FORMATTED_VALUE");
     expect(grid.Data?.[0]?.[3]).toBe("886534508411777054");
   });
+
+  it("rejects when the Setup logo request fails without fetching other tabs", async () => {
+    const requests: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        requests.push(url);
+        if (url.includes("/values/Setup!A1")) {
+          return new Response(JSON.stringify({ values: [] }), { status: 200 });
+        }
+        if (url.includes("valueRenderOption=FORMULA")) {
+          return new Response("rate limited", { status: 500 });
+        }
+        throw new Error(`Unexpected request: ${url}`);
+      })
+    );
+
+    await expect(fetchGoogleSheetGrid("sheet-id", "api-key")).rejects.toThrow(
+      "Google Sheets Setup logo fetch failed (500)"
+    );
+    expect(requests.some((url) => url.includes("values:batchGet"))).toBe(false);
+  });
 });

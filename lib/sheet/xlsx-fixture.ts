@@ -50,7 +50,7 @@ export function gridFromWorkbook(workbook: XLSX.WorkBook): SheetGrid {
 }
 
 export function loadXlsxFixture(fixturePath = DEFAULT_FIXTURE_PATH): SheetGrid {
-  const buf = fs.readFileSync(fixturePath);
+  const buf = fs.readFileSync(/*turbopackIgnore: true*/ fixturePath);
   const workbook = XLSX.read(buf, { type: "buffer", cellDates: false });
   return gridFromWorkbook(workbook);
 }

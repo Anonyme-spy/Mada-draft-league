@@ -1,9 +1,9 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
+import Link from "@/components/layout/NavigationLink";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeftRight,
   BookOpen,
@@ -24,9 +24,12 @@ import type { SessionUser } from "@/lib/auth/session";
 import { HeaderAuthControl } from "@/components/auth/HeaderAuthControl";
 import { ThemeToggle } from "./ThemeToggle";
 import { DataSourceStatus } from "./DataSourceStatus";
+import { NavigationProgress } from "./NavigationProgress";
 
 const DISCORD_URL =
   process.env.NEXT_PUBLIC_DISCORD_INVITE_URL || "https://discord.gg/A2dZq7fdz";
+const GITHUB_URL = "https://github.com/Anonyme-spy/Mada-draft-league";
+const LICENSE_URL = `${GITHUB_URL}/blob/main/LICENSE`;
 
 const PRIMARY_NAV = [
   { href: "/", label: fr.nav.home, icon: Home },
@@ -66,6 +69,10 @@ export function AppShell({
 }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+  const moreTriggerRef = useRef<HTMLButtonElement>(null);
+  const moreCloseRef = useRef<HTMLButtonElement>(null);
+  const morePanelRef = useRef<HTMLDivElement>(null);
+  const restoreFocusRef = useRef(false);
   const desktopNav = [...PRIMARY_NAV, ...SECONDARY_NAV];
   const mobileSecondaryNav = initialUser
     ? [...SECONDARY_NAV, { href: "/compte", label: fr.auth.account, icon: UserRound }]
@@ -74,10 +81,62 @@ export function AppShell({
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
+  const closeMoreMenu = useCallback((restoreFocus = false) => {
+    restoreFocusRef.current = restoreFocus;
+    setMoreOpen(false);
+  }, []);
+
+  useEffect(() => {
+    if (moreOpen) {
+      moreCloseRef.current?.focus();
+    } else if (restoreFocusRef.current) {
+      restoreFocusRef.current = false;
+      moreTriggerRef.current?.focus();
+    }
+  }, [moreOpen]);
+
+  useEffect(() => {
+    if (!moreOpen) return;
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closeMoreMenu(true);
+        return;
+      }
+      if (event.key !== "Tab" || !morePanelRef.current) return;
+
+      const focusable = morePanelRef.current.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
+      );
+      if (focusable.length === 0) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [moreOpen, closeMoreMenu]);
+
+  useEffect(() => {
+    closeMoreMenu();
+  }, [pathname, closeMoreMenu]);
+
   return (
     <div className="flex min-h-dvh flex-col bg-background text-on-background">
+      <Suspense fallback={null}>
+        <NavigationProgress />
+      </Suspense>
       {/* Desktop & Mobile Top Header */}
-      <header className="sticky top-0 z-40 border-b border-outline-subtle bg-background/90">
+      <header inert={moreOpen} className="sticky top-0 z-40 border-b border-outline-subtle bg-background/90">
         <div className="mx-auto flex h-16 max-w-[1240px] items-center justify-between gap-2 px-4 lg:px-5 xl:gap-4 xl:px-6">
           <Link href="/" className="flex shrink-0 items-center gap-2.5">
             <MdgCrest />
@@ -127,14 +186,33 @@ export function AppShell({
       </header>
 
       {/* Main Content */}
-      <main className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-24 pt-5 lg:px-8 lg:pb-12 lg:pt-8">
+      <main inert={moreOpen} className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-24 pt-5 lg:px-8 lg:pb-12 lg:pt-8">
         {children}
       </main>
 
       {/* Footer */}
-      <footer className="border-t border-outline-subtle bg-surface-muted/60 pb-24 pt-6 lg:pb-8">
+      <footer inert={moreOpen} className="border-t border-outline-subtle bg-surface-muted/60 pb-24 pt-6 lg:pb-8">
         <div className="mx-auto flex max-w-[1240px] flex-col gap-2 px-4 text-xs text-on-surface-muted sm:flex-row sm:items-center sm:justify-between lg:px-6">
-          <p>{fr.footer.disclaimer}</p>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <p>{fr.footer.disclaimer}</p>
+            <p>{fr.footer.copyright}</p>
+            <a
+              href={LICENSE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-on-surface"
+            >
+              {fr.footer.license}
+            </a>
+            <a
+              href={GITHUB_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="underline underline-offset-2 hover:text-on-surface"
+            >
+              {fr.footer.github}
+            </a>
+          </div>
           <DataSourceStatus />
         </div>
       </footer>
@@ -143,9 +221,13 @@ export function AppShell({
       {moreOpen && (
         <div
           className="fixed inset-0 z-50 flex items-end bg-black/70 lg:hidden"
-          onClick={() => setMoreOpen(false)}
+          onClick={() => closeMoreMenu(true)}
         >
           <div
+            ref={morePanelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-label={fr.nav.exploreLigue}
             className="w-full rounded-t-2xl border-t border-outline-subtle bg-surface-card p-5 pb-8"
             onClick={(e) => e.stopPropagation()}
           >
@@ -154,8 +236,9 @@ export function AppShell({
                 {fr.nav.exploreLigue}
               </span>
               <button
+                ref={moreCloseRef}
                 type="button"
-                onClick={() => setMoreOpen(false)}
+                onClick={() => closeMoreMenu(true)}
                 aria-label={fr.nav.closeMenu}
                 className="rounded-lg bg-surface-elevated p-2 text-on-surface-muted hover:text-on-surface"
               >
@@ -170,9 +253,9 @@ export function AppShell({
                   <Link
                     key={item.href}
                     href={item.href}
-                    onClick={() => setMoreOpen(false)}
+                    onClick={() => closeMoreMenu()}
                     aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-2.5 rounded-xl border p-3.5 text-sm font-semibold transition-colors ${
+                    className={`flex items-center gap-2.5 rounded-xl border p-3.5 text-sm font-semibold transition-all active:scale-[0.98] motion-reduce:active:scale-100 ${
                       active
                         ? "border-on-primary-container/35 bg-primary/20 text-on-primary-container"
                         : "border-outline-subtle bg-surface-muted text-on-surface-card hover:border-on-primary-container/30"
@@ -190,6 +273,7 @@ export function AppShell({
 
       {/* Mobile Bottom Tab Bar */}
       <nav
+        inert={moreOpen}
         aria-label={fr.nav.mobileNavLabel}
         className="fixed inset-x-0 bottom-0 z-40 border-t border-outline-subtle bg-surface-card/95 lg:hidden"
       >
@@ -202,7 +286,7 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 aria-current={active ? "page" : undefined}
-                className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${
+                className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-[color,transform] active:scale-[0.98] motion-reduce:active:scale-100 ${
                   active ? "text-on-primary-container" : "text-on-surface-muted"
                 }`}
               >
@@ -212,10 +296,12 @@ export function AppShell({
             );
           })}
           <button
+            ref={moreTriggerRef}
             type="button"
             onClick={() => setMoreOpen(true)}
             aria-expanded={moreOpen}
-            className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-colors ${
+            aria-haspopup="dialog"
+            className={`flex flex-col items-center justify-center gap-1 text-[11px] font-semibold transition-[color,transform] active:scale-[0.98] motion-reduce:active:scale-100 ${
               mobileSecondaryNav.some((s) => isActive(s.href)) ||
               pathname.startsWith("/compte")
                 ? "text-on-primary-container"

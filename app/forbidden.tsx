@@ -1,4 +1,4 @@
-import Link from "next/link";
+import Link from "@/components/layout/NavigationLink";
 import { ArrowLeft, ShieldAlert } from "lucide-react";
 import { fr } from "@/lib/i18n/fr";
 

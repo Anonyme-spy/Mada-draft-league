@@ -1,3 +1,4 @@
+import { revalidateTag, unstable_cache } from "next/cache";
 import { getDb } from "@/lib/db/pool";
 
 export type TransactionProposalType = "free_agency" | "trade";
@@ -51,18 +52,26 @@ function mapProposal(row: TransactionProposalRow): TransactionProposal {
   };
 }
 
+const fetchProposalsCached = unstable_cache(
+  async (): Promise<TransactionProposal[]> => {
+    if (!process.env.DATABASE_URL) return [];
+
+    const db = getDb();
+    const result = await db.query<TransactionProposalRow>(
+      `SELECT ${PROPOSAL_COLUMNS}
+       FROM transaction_proposals
+       ORDER BY created_at DESC, id DESC`
+    );
+    return result.rows.map(mapProposal);
+  },
+  ["mdg-dl-transaction-proposals"],
+  { revalidate: false, tags: ["proposals"] }
+);
+
 export async function listTransactionProposals(): Promise<
   TransactionProposal[]
 > {
-  if (!process.env.DATABASE_URL) return [];
-
-  const db = getDb();
-  const result = await db.query<TransactionProposalRow>(
-    `SELECT ${PROPOSAL_COLUMNS}
-     FROM transaction_proposals
-     ORDER BY created_at DESC, id DESC`
-  );
-  return result.rows.map(mapProposal);
+  return fetchProposalsCached();
 }
 
 export async function createTransactionProposal(input: {
@@ -91,7 +100,11 @@ export async function createTransactionProposal(input: {
       input.notes ?? null,
     ]
   );
-  return mapProposal(result.rows[0]);
+  const mapped = mapProposal(result.rows[0]);
+  try {
+    revalidateTag("proposals", { expire: 0 });
+  } catch {}
+  return mapped;
 }
 
 export async function reviewTransactionProposal(input: {
@@ -107,5 +120,10 @@ export async function reviewTransactionProposal(input: {
      RETURNING ${PROPOSAL_COLUMNS}`,
     [input.id, input.status, input.reviewedBy]
   );
-  return result.rows[0] ? mapProposal(result.rows[0]) : null;
+  if (!result.rows[0]) return null;
+  const mapped = mapProposal(result.rows[0]);
+  try {
+    revalidateTag("proposals", { expire: 0 });
+  } catch {}
+  return mapped;
 }

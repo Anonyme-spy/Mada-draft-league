@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Link from "next/link";
+import Link from "@/components/layout/NavigationLink";
 import { Crown } from "lucide-react";
 import { CoachAvatar } from "@/components/league/CoachAvatar";
 import { PokemonSprite } from "@/components/league/PokemonSprite";

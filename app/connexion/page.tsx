@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import Link from "next/link";
 import { redirect } from "next/navigation";
-import { DiscordButton } from "@/components/auth/DiscordButton";
-import { EmailAuthForm } from "@/components/auth/EmailAuthForm";
+import { SocialAuthButton } from "@/components/auth/SocialAuthButton";
 import { sanitizeRedirectTo } from "@/lib/auth/redirect";
 import { getSessionUser } from "@/lib/auth/session";
 import { fr } from "@/lib/i18n/fr";
@@ -27,11 +25,6 @@ export default async function ConnexionPage({
   if (user) {
     redirect(redirectTo);
   }
-
-  const signupHref =
-    redirectTo !== "/"
-      ? `/inscription?redirectTo=${encodeURIComponent(redirectTo)}`
-      : "/inscription";
 
   return (
     <div className="mx-auto max-w-md py-6 sm:py-10">
@@ -63,27 +56,18 @@ export default async function ConnexionPage({
             {fr.auth.connexionSubtitle}
           </p>
 
-          <div className="mt-6">
-            <EmailAuthForm mode="signin" redirectTo={redirectTo} />
+          <div className="mt-6 space-y-3">
+            <SocialAuthButton
+              provider="discord"
+              mode="signin"
+              redirectTo={redirectTo}
+            />
+            <SocialAuthButton
+              provider="google"
+              mode="signin"
+              redirectTo={redirectTo}
+            />
           </div>
-
-          <div className="my-6 flex items-center gap-3 text-xs font-semibold uppercase tracking-wider text-on-surface-muted">
-            <span className="h-px flex-1 bg-outline-subtle" />
-            <span>{fr.auth.orSeparator}</span>
-            <span className="h-px flex-1 bg-outline-subtle" />
-          </div>
-
-          <DiscordButton mode="signin" redirectTo={redirectTo} />
-
-          <p className="mt-6 text-center text-sm text-on-surface-muted">
-            {fr.auth.noAccount}{" "}
-            <Link
-              href={signupHref}
-              className="font-semibold text-on-primary-container underline-offset-4 hover:underline"
-            >
-              {fr.auth.signUp}
-            </Link>
-          </p>
         </div>
       </div>
     </div>

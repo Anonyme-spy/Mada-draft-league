@@ -62,6 +62,8 @@ Plateforme web officielle de la **MDG Draft League (Madagascar) — Saison 3**. 
 
 ## 🔐 Comptes, Pronostics & Administration (Phase 2)
 
+L'authentification est **exclusivement sociale** : **Discord (recommandé)** et **Google**. La connexion et la création de compte se font depuis `/connexion` ; `/inscription` redirige vers `/connexion`.
+
 ### Variables d'environnement
 
 Ajoutez ces variables dans `.env` (local) et dans Vercel (preview + production). Ne commitez jamais de vraie valeur.
@@ -73,8 +75,9 @@ Ajoutez ces variables dans `.env` (local) et dans Vercel (preview + production).
 | `ADMIN_EMAILS` | Emails administrateurs séparés par des virgules (insensible à la casse) |
 | `DATABASE_URL` | Chaîne de connexion Postgres runtime |
 | `DATABASE_URL_UNPOOLED` | Chaîne de connexion directe pour les migrations (fallback : `DATABASE_URL`) |
-| `REVALIDATE_SECRET` | Secret du webhook `POST /api/revalidate` (déclenchement par le gestionnaire du Google Sheet) |
-| `CRON_SECRET` | Secret utilisé par Vercel Schedules pour appeler `POST /api/revalidate` chaque dimanche à 23:59 (heure d'Antananarivo) |
+| `DRAFTBOT_WEBHOOK_SECRET` | Secret privé du webhook signé Fandry DraftBot (`X-DraftBot-Signature`, HMAC-SHA256) sur `POST /api/revalidate` |
+| `REVALIDATE_SECRET` | Secret du webhook `POST /api/revalidate` (déclenchement manuel par `Authorization: Bearer`) |
+| `CRON_SECRET` | Secret utilisé par Vercel Schedules pour la relecture de secours horaire (`0 * * * *`, heure d'Antananarivo) |
 
 ### Commandes
 
@@ -86,24 +89,33 @@ npm test
 npm run build
 ```
 
-### Configuration Discord OAuth (Neon)
+### Configuration OAuth (Neon)
 
-1. Créez une application dans le [Discord Developer Portal](https://discord.com/developers/applications).
-2. Ajoutez l'URI de redirection : `$NEON_AUTH_BASE_URL/callback/discord`.
-3. Enregistrez les identifiants dans Neon (jamais dans les variables d'env de l'app ni dans le dépôt) :
+1. Désactivez la connexion email/mot de passe sur chaque branche (`preview`, `production`) :
+   ```bash
+   neon neon-auth config email-password update --branch <branch> --enabled false
+   ```
+2. Créez une application dans le [Discord Developer Portal](https://discord.com/developers/applications) et ajoutez l'URI de redirection : `$NEON_AUTH_BASE_URL/callback/discord`.
+3. Créez un client OAuth Google et ajoutez l'URI de redirection : `$NEON_AUTH_BASE_URL/callback/google`.
+   En **production**, utilisez vos propres identifiants Google OAuth : la clé partagée est réservée au développement.
+4. Enregistrez les identifiants dans Neon (jamais dans les variables d'env de l'app ni dans le dépôt) :
    ```bash
    neon neon-auth oauth-provider add \
      --provider-id discord \
      --oauth-client-id <CLIENT_ID> \
      --oauth-client-secret-file <PATH_TO_SECRET_FILE>
+   neon neon-auth oauth-provider add \
+     --provider-id google \
+     --oauth-client-id <GOOGLE_CLIENT_ID> \
+     --oauth-client-secret-file <PATH_TO_GOOGLE_SECRET_FILE>
    ```
    (ou `--oauth-client-secret <CLIENT_SECRET>`).
-4. Ajoutez les origines de confiance :
+5. Ajoutez les origines de confiance :
    ```bash
    neon neon-auth domain add http://localhost:3000
    neon neon-auth domain add https://<votre-domaine-vercel>
    ```
-5. Vérifiez que le provider email/mot de passe est actif :
+6. Vérifiez la configuration :
    ```bash
    neon neon-auth config email-password get
    neon neon-auth oauth-provider list
@@ -132,7 +144,7 @@ function refreshLeagueData() {
 }
 ```
 
-L'actualisation automatique est planifiée chaque **dimanche à 23:59 (Indian/Antananarivo)** dans `vercel.json` via Vercel Schedules. Elle appelle aussi `POST /api/revalidate` avec `CRON_SECRET` (variable à définir dans Vercel). Les données du Sheet restent en cache entre deux mises à jour ; Vercel peut démarrer le job dans sa fenêtre de décalage (jusqu'à 15 min sur le plan Hobby). Sur un déploiement Preview, une nouvelle schedule est inactive par défaut : l'activer dans le dashboard Vercel si besoin.
+L'actualisation de secours est planifiée **toutes les heures (`0 * * * *`, Indian/Antananarivo)** dans `vercel.json` via Vercel Schedules pour capter les saisies manuelles non signalées par le bot. Elle appelle `POST /api/revalidate` avec `CRON_SECRET`. Le bot Fandry DraftBot appelle le même endpoint avec `X-DraftBot-Timestamp` et `X-DraftBot-Signature` (HMAC-SHA256 sur le corps brut avec `DRAFTBOT_WEBHOOK_SECRET`) ; la réponse `200` part immédiatement et la relecture s'exécute ensuite en arrière-plan via `after()`.
 
 ---
 
