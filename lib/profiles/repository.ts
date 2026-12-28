@@ -72,25 +72,21 @@ export async function updateProfile(
   bio: string | null,
   favoritePokemon: string | null,
   favoriteCoachId: number | null,
-  showdownUsername: string | null = null,
-  notifyPredictions = true,
-  notifyTransactions = true
+  showdownUsername: string | null = null
 ): Promise<UserProfile> {
   const db = getDb();
   const result = await db.query<ProfileRow>(
     `INSERT INTO user_profiles (
        user_id, display_name, bio, favorite_pokemon, favorite_coach_id,
-       showdown_username, notify_predictions, notify_transactions, updated_at
+       showdown_username, updated_at
      )
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, now())
+     VALUES ($1, $2, $3, $4, $5, $6, now())
      ON CONFLICT (user_id) DO UPDATE SET
        display_name = EXCLUDED.display_name,
        bio = EXCLUDED.bio,
        favorite_pokemon = EXCLUDED.favorite_pokemon,
        favorite_coach_id = EXCLUDED.favorite_coach_id,
        showdown_username = EXCLUDED.showdown_username,
-       notify_predictions = EXCLUDED.notify_predictions,
-       notify_transactions = EXCLUDED.notify_transactions,
        updated_at = now()
      RETURNING ${PROFILE_COLUMNS}`,
     [
@@ -100,8 +96,6 @@ export async function updateProfile(
       favoritePokemon,
       favoriteCoachId,
       showdownUsername,
-      notifyPredictions,
-      notifyTransactions,
     ]
   );
   return mapProfile(result.rows[0]);

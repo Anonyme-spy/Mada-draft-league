@@ -60,12 +60,6 @@ export const fr = {
     showdownUsernameLabel: "Pseudo Pokémon Showdown",
     showdownUsernamePlaceholder: "Ex. RedVGC",
     showdownUsernameHint: "Why because why not?.",
-    alertsTitle: "Alertes et rappels",
-    notifyPredictionsLabel: "Rappel de verrouillage des pronostics",
-    notifyPredictionsHint: "Notification avant le début de la journée.",
-    notifyTransactionsLabel: "Validation des transactions",
-    notifyTransactionsHint:
-      "Alerte dès qu'un échange ou une Free Agency est validée.",
     profileHint: "Personnalisez votre profil public MDG Draft League.",
     editHint: "Le nom affiché, la bio et vos préférences sont modifiables.",
     defaultDisplayName: "Utilisateur",

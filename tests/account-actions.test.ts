@@ -59,8 +59,6 @@ describe("updateProfileAction", () => {
       favoritePokemon: "  Pikachu  ",
       favoriteCoachId: 7,
       showdownUsername: "  AshKetchum  ",
-      notifyPredictions: false,
-      notifyTransactions: true,
     });
 
     expect(result).toEqual({ ok: true });
@@ -70,9 +68,7 @@ describe("updateProfileAction", () => {
       "Hello there",
       "Pikachu",
       7,
-      "AshKetchum",
-      false,
-      true
+      "AshKetchum"
     );
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/compte");
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/admin");
@@ -94,9 +90,7 @@ describe("updateProfileAction", () => {
       null,
       null,
       null,
-      null,
-      true,
-      true
+      null
     );
     expect(mocks.getLeagueData).not.toHaveBeenCalled();
   });
@@ -145,7 +139,7 @@ describe("updateProfileAction", () => {
     });
   });
 
-  it("parses FormData checkboxes ('on', 'true', absent) and showdownUsername", async () => {
+  it("parses FormData fields and ignores stale notification keys", async () => {
     const fd = new FormData();
     fd.set("displayName", "  Form User  ");
     fd.set("bio", "  Bio text ");
@@ -153,7 +147,6 @@ describe("updateProfileAction", () => {
     fd.set("favoriteCoachId", "7");
     fd.set("showdownUsername", "  MadaChamp  ");
     fd.set("notifyPredictions", "on");
-    // notifyTransactions omitted (unchecked checkbox -> false)
 
     const result = await updateProfileAction(fd);
     expect(result).toEqual({ ok: true });
@@ -163,9 +156,7 @@ describe("updateProfileAction", () => {
       "Bio text",
       "Garchomp",
       7,
-      "MadaChamp",
-      true,
-      false
+      "MadaChamp"
     );
 
     const fd2 = new FormData();
@@ -178,9 +169,25 @@ describe("updateProfileAction", () => {
       null,
       null,
       null,
+      null
+    );
+  });
+
+  it("never writes notification flags even when passed in object input", async () => {
+    const staleInput = {
+      displayName: "Name",
+      bio: "",
+      notifyPredictions: false,
+      notifyTransactions: false,
+    };
+    expect(await updateProfileAction(staleInput)).toEqual({ ok: true });
+    expect(mocks.updateProfile).toHaveBeenCalledWith(
+      "user-1",
+      "Name",
       null,
-      false,
-      true
+      null,
+      null,
+      null
     );
   });
 });

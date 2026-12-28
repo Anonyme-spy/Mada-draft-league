@@ -25,8 +25,6 @@ export function ProfileForm({
   initialFavoritePokemon,
   initialFavoriteCoachId,
   initialShowdownUsername = "",
-  initialNotifyPredictions = true,
-  initialNotifyTransactions = true,
   coaches,
   userEmail,
   userImage,
@@ -38,8 +36,6 @@ export function ProfileForm({
   initialFavoritePokemon: string;
   initialFavoriteCoachId: number | null;
   initialShowdownUsername?: string;
-  initialNotifyPredictions?: boolean;
-  initialNotifyTransactions?: boolean;
   coaches: { id: number; name: string; teamName: string }[];
   userEmail: string;
   userImage: string | null;
@@ -59,20 +55,12 @@ export function ProfileForm({
   const [showdownUsername, setShowdownUsername] = useState(
     initialShowdownUsername
   );
-  const [notifyPredictions, setNotifyPredictions] = useState(
-    initialNotifyPredictions
-  );
-  const [notifyTransactions, setNotifyTransactions] = useState(
-    initialNotifyTransactions
-  );
   const [savedSnapshot, setSavedSnapshot] = useState({
     displayName: initialDisplayName,
     bio: initialBio,
     favoritePokemon: initialFavoritePokemon,
     favoriteCoachId: initialCoachValue,
     showdownUsername: initialShowdownUsername,
-    notifyPredictions: initialNotifyPredictions,
-    notifyTransactions: initialNotifyTransactions,
   });
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -82,9 +70,7 @@ export function ProfileForm({
     bio !== savedSnapshot.bio ||
     favoritePokemon !== savedSnapshot.favoritePokemon ||
     favoriteCoachId !== savedSnapshot.favoriteCoachId ||
-    showdownUsername !== savedSnapshot.showdownUsername ||
-    notifyPredictions !== savedSnapshot.notifyPredictions ||
-    notifyTransactions !== savedSnapshot.notifyTransactions;
+    showdownUsername !== savedSnapshot.showdownUsername;
 
   function clearFeedback() {
     setError(null);
@@ -97,8 +83,6 @@ export function ProfileForm({
     setFavoritePokemon(savedSnapshot.favoritePokemon);
     setFavoriteCoachId(savedSnapshot.favoriteCoachId);
     setShowdownUsername(savedSnapshot.showdownUsername);
-    setNotifyPredictions(savedSnapshot.notifyPredictions);
-    setNotifyTransactions(savedSnapshot.notifyTransactions);
     clearFeedback();
   }
 
@@ -122,8 +106,6 @@ export function ProfileForm({
           favoritePokemon: favoritePokemon.trim(),
           favoriteCoachId,
           showdownUsername: showdownUsername.trim(),
-          notifyPredictions,
-          notifyTransactions,
         };
         setDisplayName(nextSnapshot.displayName);
         setBio(nextSnapshot.bio);
@@ -373,51 +355,6 @@ export function ProfileForm({
             className={`${inputClass} resize-y`}
           />
         </div>
-
-        <fieldset className="space-y-2.5 rounded-xl border border-outline-subtle bg-surface-elevated/50 p-4">
-          <legend className={labelClass}>{fr.account.alertsTitle}</legend>
-          <label className="flex cursor-pointer items-start gap-3">
-            <input
-              type="checkbox"
-              name="notifyPredictions"
-              checked={notifyPredictions}
-              onChange={(e) => {
-                setNotifyPredictions(e.target.checked);
-                clearFeedback();
-              }}
-              className="mt-0.5 h-4 w-4 rounded border-outline accent-primary"
-            />
-            <span className="space-y-0.5 text-sm">
-              <span className="block font-semibold text-on-background">
-                {fr.account.notifyPredictionsLabel}
-              </span>
-              <span className="block text-xs text-on-surface-muted">
-                {fr.account.notifyPredictionsHint}
-              </span>
-            </span>
-          </label>
-
-          <label className="flex cursor-pointer items-start gap-3 border-t border-outline-subtle pt-2.5">
-            <input
-              type="checkbox"
-              name="notifyTransactions"
-              checked={notifyTransactions}
-              onChange={(e) => {
-                setNotifyTransactions(e.target.checked);
-                clearFeedback();
-              }}
-              className="mt-0.5 h-4 w-4 rounded border-outline accent-primary"
-            />
-            <span className="space-y-0.5 text-sm">
-              <span className="block font-semibold text-on-background">
-                {fr.account.notifyTransactionsLabel}
-              </span>
-              <span className="block text-xs text-on-surface-muted">
-                {fr.account.notifyTransactionsHint}
-              </span>
-            </span>
-          </label>
-        </fieldset>
 
         <div className="space-y-2" aria-live="polite">
           {error && (

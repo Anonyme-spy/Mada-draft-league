@@ -108,8 +108,6 @@ export default async function ComptePage({
           initialFavoritePokemon={profile.favoritePokemon ?? ""}
           initialFavoriteCoachId={profile.favoriteCoachId}
           initialShowdownUsername={profile.showdownUsername ?? ""}
-          initialNotifyPredictions={profile.notifyPredictions}
-          initialNotifyTransactions={profile.notifyTransactions}
           coaches={data.coaches.map((c) => ({
             id: c.id,
             name: c.name,

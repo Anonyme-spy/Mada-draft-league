@@ -17,18 +17,11 @@ export type ProfileActionInput = {
   favoritePokemon?: string;
   favoriteCoachId?: number | null;
   showdownUsername?: string;
-  notifyPredictions?: boolean;
-  notifyTransactions?: boolean;
 };
 
 function parseFormString(formData: FormData, key: string): string {
   const value = formData.get(key);
   return typeof value === "string" ? value : "";
-}
-
-function parseFormCheckbox(formData: FormData, key: string): boolean {
-  const values = formData.getAll(key);
-  return values.some((value) => value === "true" || value === "on");
 }
 
 function parseFormOptionalCoachId(
@@ -111,17 +104,6 @@ export async function updateProfileAction(
   const showdownUsername =
     rawShowdownUsername === "" ? null : rawShowdownUsername;
 
-  const notifyPredictions = isFormData
-    ? parseFormCheckbox(input, "notifyPredictions")
-    : typeof input?.notifyPredictions === "boolean"
-      ? input.notifyPredictions
-      : true;
-  const notifyTransactions = isFormData
-    ? parseFormCheckbox(input, "notifyTransactions")
-    : typeof input?.notifyTransactions === "boolean"
-      ? input.notifyTransactions
-      : true;
-
   const rawFavoriteCoachId = isFormData
     ? parseFormOptionalCoachId(input)
     : input?.favoriteCoachId;
@@ -160,9 +142,7 @@ export async function updateProfileAction(
       bio,
       favoritePokemon,
       favoriteCoachId,
-      showdownUsername,
-      notifyPredictions,
-      notifyTransactions
+      showdownUsername
     );
     revalidatePath("/compte");
     revalidatePath("/admin");
