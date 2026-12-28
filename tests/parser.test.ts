@@ -45,4 +45,28 @@ describe("parseSheetGrid on Season 3 fixture", () => {
     const anonymespy = data.coaches.find((c) => c.name === "Anonymespy");
     expect(anonymespy?.faRemaining).toBe(5);
   });
+
+  it("reflects a break week when no matches remain scheduled despite a newer Setup week", () => {
+    const grid = loadXlsxFixture();
+    const setup = grid.Setup!.map((row) => [...row]);
+    const schedule = grid.Schedule!.map((row) => [...row]);
+    setup[16]![6] = 3;
+
+    const headerRow = 4;
+    for (let r = headerRow + 1; r <= headerRow + 10; r += 1) {
+      const row = schedule[r];
+      if (!row?.[8] || !row?.[16]) continue;
+      row[10] = 2;
+      row[14] = 0;
+    }
+
+    const breakData = parseSheetGrid(
+      { ...grid, Setup: setup, Schedule: schedule },
+      "fixture"
+    );
+
+    expect(breakData.matches.every((m) => m.status === "played")).toBe(true);
+    expect(breakData.currentWeek).toBe(1);
+    expect(breakData.isBreakWeek).toBe(true);
+  });
 });

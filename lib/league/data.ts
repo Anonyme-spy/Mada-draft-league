@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { resolveCurrentWeek } from "@/lib/league/current-week";
 import {
   applyMatchOverrides,
   listMatchResultOverrides,
@@ -75,12 +76,17 @@ export async function getEffectiveLeagueData(): Promise<LeagueData> {
     matches,
     data.league.weeks
   );
-  const firstOpenWeek = matches.find((m) => m.status === "scheduled")?.week;
+  const { currentWeek, isBreakWeek } = resolveCurrentWeek(
+    matches,
+    data.league.weeks,
+    data.currentWeek
+  );
 
   return {
     ...data,
     matches,
     weeklyStandings,
-    currentWeek: firstOpenWeek ?? data.league.weeks,
+    currentWeek,
+    isBreakWeek,
   };
 }

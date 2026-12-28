@@ -116,6 +116,7 @@ export const StandingRowSchema = z.object({
 export const LeagueDataSchema = z.object({
   league: LeagueSchema,
   currentWeek: z.number().int().positive(),
+  isBreakWeek: z.boolean().default(false),
   coaches: z.array(CoachSchema).min(1),
   draftPool: z.array(DraftPoolEntrySchema).default([]),
   picks: z.array(PickSchema),

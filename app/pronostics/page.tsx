@@ -147,7 +147,7 @@ export default async function PronosticsPage() {
           >
             <h2 className="font-display text-lg font-bold text-on-background">
               {fr.predictions.weekN(week)}
-              {week === data.currentWeek && (
+              {week === data.currentWeek && !data.isBreakWeek && (
                 <span className="ml-2 inline-flex rounded-full border border-on-primary-container/35 bg-primary-container/60 px-2 py-0.5 align-middle text-[11px] font-bold text-on-primary-container">
                   {fr.predictions.currentWeekLabel}
                 </span>

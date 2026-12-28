@@ -90,6 +90,7 @@ export default async function HomePage() {
         weeks={data.league.weeks}
         matches={currentMatches}
         coachMap={coachMap}
+        isBreakWeek={data.isBreakWeek}
       />
 
       {/* Statut du Draft & Pronostics */}
@@ -129,13 +130,17 @@ export default async function HomePage() {
             <div className="flex items-center gap-2">
               <Trophy className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
               <span className="font-display text-sm font-bold uppercase tracking-wide text-on-surface">
-                Pronostics · Semaine {data.currentWeek}
+                {data.isBreakWeek
+                  ? "Pronostics · Semaine de pause"
+                  : `Pronostics · Semaine ${data.currentWeek}`}
               </span>
             </div>
             <p className="truncate text-xs text-on-surface-muted">
-              {openMatchesCount > 0
-                ? `${openMatchesCount} ${openMatchesCount > 1 ? "matchs ouverts" : "match ouvert"} aux pronostics`
-                : "Aucun match ouvert cette semaine"}
+              {data.isBreakWeek
+                ? "Aucun match prévu cette semaine"
+                : openMatchesCount > 0
+                  ? `${openMatchesCount} ${openMatchesCount > 1 ? "matchs ouverts" : "match ouvert"} aux pronostics`
+                  : "Aucun match ouvert cette semaine"}
             </p>
           </div>
           <ArrowRight className="h-4 w-4 shrink-0 text-on-surface-muted" aria-hidden="true" />
@@ -150,7 +155,9 @@ export default async function HomePage() {
               {fr.home.upcomingMatches}
             </h2>
             <p className="text-xs font-medium text-primary">
-              {fr.home.currentWeek(data.currentWeek, data.league.weeks)}
+              {data.isBreakWeek
+                ? fr.home.breakWeek
+                : fr.home.currentWeek(data.currentWeek, data.league.weeks)}
             </p>
           </div>
           <Link
@@ -162,16 +169,22 @@ export default async function HomePage() {
           </Link>
         </div>
 
-        <div className="grid gap-3 md:grid-cols-2">
-          {currentMatches.map((match) => (
-            <MatchCard
-              key={match.id}
-              match={match}
-              coachA={coachMap.get(match.coachAId)}
-              coachB={coachMap.get(match.coachBId)}
-            />
-          ))}
-        </div>
+        {data.isBreakWeek ? (
+          <div className="rounded-2xl border border-outline-subtle bg-surface-card p-8 text-center text-sm text-on-surface-muted">
+            {fr.home.breakWeekEmpty}
+          </div>
+        ) : (
+          <div className="grid gap-3 md:grid-cols-2">
+            {currentMatches.map((match) => (
+              <MatchCard
+                key={match.id}
+                match={match}
+                coachA={coachMap.get(match.coachAId)}
+                coachB={coachMap.get(match.coachBId)}
+              />
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Top 5 Standings + Latest Transactions */}

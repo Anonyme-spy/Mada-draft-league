@@ -269,6 +269,8 @@ export const fr = {
     heroSubtitle:
       "Suivez le classement en direct, les affiches de la semaine, les statistiques des Pokémon et les mouvements de Free Agency.",
     currentWeek: (week: number, total: number) => `Semaine ${week} / ${total}`,
+    breakWeek: "Semaine de pause",
+    breakWeekEmpty: "Aucun match cette semaine.",
     upcomingMatches: "Prochains matchs",
     viewAll: "Voir tout",
     top3Title: "Top 3 Classement",

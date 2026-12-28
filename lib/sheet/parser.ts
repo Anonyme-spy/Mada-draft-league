@@ -1,3 +1,4 @@
+import { resolveCurrentWeek } from "@/lib/league/current-week";
 import { computeWeeklyStandings } from "@/lib/league/standings";
 import { normalizePokemonSpriteId, parsePokemonName } from "@/lib/pokemon/sprites";
 import {
@@ -43,7 +44,11 @@ export function slugifyCoachName(name: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
-function parseSetup(grid: SheetGrid): { league: League; coaches: Coach[] } {
+function parseSetup(grid: SheetGrid): {
+  league: League;
+  coaches: Coach[];
+  configuredWeek?: number;
+} {
   const setup = grid["Setup"];
   if (!setup) throw new Error("Missing 'Setup' tab in sheet");
 
@@ -56,6 +61,7 @@ function parseSetup(grid: SheetGrid): { league: League; coaches: Coach[] } {
   const mechanic = asString(cell(setup, 9, 6)) || "Mega Captain";
   const freeAgencyLimit = asInt(cell(setup, 11, 6)) ?? 6;
   const forfeitWinDiff = asInt(cell(setup, 12, 6)) ?? 4;
+  const configuredWeek = asInt(cell(setup, 16, 6));
 
   const coaches: Coach[] = [];
   for (let r = 4; r < 4 + players; r += 1) {
@@ -86,6 +92,7 @@ function parseSetup(grid: SheetGrid): { league: League; coaches: Coach[] } {
       forfeitWinDiff,
     },
     coaches,
+    configuredWeek,
   };
 }
 
@@ -445,7 +452,7 @@ export function parseSheetGrid(
   grid: SheetGrid,
   source: "google-sheets" | "fixture"
 ): LeagueData {
-  const { league, coaches } = parseSetup(grid);
+  const { league, coaches, configuredWeek } = parseSetup(grid);
   attachDiscordIds(grid, coaches);
   const draftPool = parseDraftPool(grid);
   const coachByName = new Map<string, Coach>(
@@ -476,13 +483,16 @@ export function parseSheetGrid(
     }
   }
 
-  // Determine currentWeek = first week with scheduled matches, or last week
-  const firstOpenWeek = matches.find((m) => m.status === "scheduled")?.week;
-  const currentWeek = firstOpenWeek ?? league.weeks;
+  const { currentWeek, isBreakWeek } = resolveCurrentWeek(
+    matches,
+    league.weeks,
+    configuredWeek
+  );
 
   return LeagueDataSchema.parse({
     league,
     currentWeek,
+    isBreakWeek,
     coaches,
     draftPool,
     picks,
