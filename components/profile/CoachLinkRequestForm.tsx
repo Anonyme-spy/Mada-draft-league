@@ -14,12 +14,12 @@ export function CoachLinkRequestForm({
   const [isPending, startTransition] = useTransition();
   const [coachId, setCoachId] = useState<string>("");
   const [error, setError] = useState<string | null>(null);
-  const [sent, setSent] = useState(false);
+  const [sent, setSent] = useState<"approved" | "pending" | null>(null);
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
-    setSent(false);
+    setSent(null);
 
     const parsed = Number.parseInt(coachId, 10);
     if (!Number.isInteger(parsed)) {
@@ -33,7 +33,7 @@ export function CoachLinkRequestForm({
         setError(result.error);
         return;
       }
-      setSent(true);
+      setSent(result.autoApproved ? "approved" : "pending");
       setCoachId("");
       router.refresh();
     });
@@ -80,7 +80,9 @@ export function CoachLinkRequestForm({
             role="status"
             className="rounded-xl border border-success/40 bg-success-container px-3.5 py-2.5 text-sm text-on-success-container"
           >
-            {fr.account.coachRequestSent}
+            {sent === "approved"
+              ? fr.account.coachRequestApproved
+              : fr.account.coachRequestSent}
           </p>
         )}
       </div>

@@ -173,9 +173,13 @@ export async function updateProfileAction(
   }
 }
 
+export type CoachLinkRequestActionResult =
+  | { ok: true; autoApproved: boolean }
+  | { ok: false; error: string };
+
 export async function requestCoachLinkAction(
   coachId: number
-): Promise<ActionResult> {
+): Promise<CoachLinkRequestActionResult> {
   const user = await getSessionUser();
   if (!user) {
     return { ok: false, error: fr.account.errors.unauthorized };
@@ -213,12 +217,15 @@ export async function requestCoachLinkAction(
       };
     }
 
+    let autoApproved = false;
     if (coach.discordId && coach.discordId === discordAccountId && result.link?.id) {
       const approval = await approveCoachLink(
         result.link.id,
         "discord-auto-verify"
       );
-      if (!approval.ok) {
+      if (approval.ok) {
+        autoApproved = true;
+      } else {
         console.error(
           "requestCoachLinkAction auto-approval failed:",
           approval.error
@@ -228,7 +235,7 @@ export async function requestCoachLinkAction(
 
     revalidatePath("/compte");
     revalidatePath("/admin");
-    return { ok: true };
+    return { ok: true, autoApproved };
   } catch (error) {
     console.error("requestCoachLinkAction error:", error);
     return { ok: false, error: fr.account.errors.generic };

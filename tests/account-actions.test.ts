@@ -213,7 +213,10 @@ describe("requestCoachLinkAction", () => {
   });
 
   it("auto-approves a request when the Discord ID matches the sheet", async () => {
-    expect(await requestCoachLinkAction(7)).toEqual({ ok: true });
+    expect(await requestCoachLinkAction(7)).toEqual({
+      ok: true,
+      autoApproved: true,
+    });
     expect(mocks.createCoachLinkRequest).toHaveBeenCalledWith({
       userId: "user-1",
       coachId: 7,
@@ -225,14 +228,20 @@ describe("requestCoachLinkAction", () => {
   it("leaves the link pending when Discord does not match and logs approval failures", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.getLinkedDiscordAccountId.mockResolvedValueOnce("999999999999999999");
-    expect(await requestCoachLinkAction(7)).toEqual({ ok: true });
+    expect(await requestCoachLinkAction(7)).toEqual({
+      ok: true,
+      autoApproved: false,
+    });
     expect(mocks.approveCoachLink).not.toHaveBeenCalled();
 
     mocks.approveCoachLink.mockResolvedValueOnce({
       ok: false,
       error: "conflict",
     });
-    expect(await requestCoachLinkAction(7)).toEqual({ ok: true });
+    expect(await requestCoachLinkAction(7)).toEqual({
+      ok: true,
+      autoApproved: false,
+    });
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
   });

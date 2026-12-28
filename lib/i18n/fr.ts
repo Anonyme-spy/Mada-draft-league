@@ -83,6 +83,8 @@ export const fr = {
     coachSelectLabel: "Coach",
     coachRequestSubmit: "Demander le lien coach",
     coachRequestSent: "Demande envoyée. Un administrateur va l'examiner.",
+    coachRequestApproved:
+      "Lien coach approuvé immédiatement : votre compte Discord correspond à celui du coach.",
     coachStatusPending: "en attente",
     coachStatusRejected: "refusée",
     coachStatusApproved: "Coach",
