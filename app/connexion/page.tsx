@@ -56,17 +56,8 @@ export default async function ConnexionPage({
             {fr.auth.connexionSubtitle}
           </p>
 
-          <div className="mt-6 space-y-3">
-            <SocialAuthButton
-              provider="discord"
-              mode="signin"
-              redirectTo={redirectTo}
-            />
-            <SocialAuthButton
-              provider="google"
-              mode="signin"
-              redirectTo={redirectTo}
-            />
+          <div className="mt-6">
+            <SocialAuthButton mode="signin" redirectTo={redirectTo} />
           </div>
         </div>
       </div>

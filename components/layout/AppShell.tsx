@@ -196,6 +196,18 @@ export function AppShell({
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p>{fr.footer.disclaimer}</p>
             <p>{fr.footer.copyright}</p>
+            <Link
+              href="/confidentialite"
+              className="underline underline-offset-2 hover:text-on-surface"
+            >
+              {fr.footer.privacy}
+            </Link>
+            <Link
+              href="/conditions-utilisation"
+              className="underline underline-offset-2 hover:text-on-surface"
+            >
+              {fr.footer.terms}
+            </Link>
             <a
               href={LICENSE_URL}
               target="_blank"

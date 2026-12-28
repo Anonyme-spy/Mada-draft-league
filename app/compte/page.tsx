@@ -151,7 +151,7 @@ export default async function ComptePage({
                   <p className="text-on-surface-muted">
                     {fr.account.discordNotLinked}
                   </p>
-                  <SocialAuthButton provider="discord" mode="link" />
+                  <SocialAuthButton mode="link" />
                 </div>
               )}
             </div>

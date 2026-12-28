@@ -9,7 +9,7 @@ This document provides the current operational and architectural handoff for age
 - **Framework:** Next.js 16.5.3 (App Router, Turbopack) with React 19.
 - **Styling:** Tailwind CSS v4 with custom design tokens (`app/globals.css`).
 - **Database & Auth:**
-  - Neon Managed Better Auth (`@neon/auth` 0.9.x) with Discord (recommended) and Google OAuth; email/password disabled.
+  - Neon Managed Better Auth (`@neon/auth` 0.9.x) with Discord OAuth only; email/password disabled.
   - PostgreSQL via `pg` pool (`lib/db/pool.ts`), attached to Vercel Fluid Compute via `@vercel/functions` (`attachDatabasePool`).
 - **Data Source:** Google Sheets API v4 / public XLSX fallback (`lib/sheet/google-api.ts`, `lib/sheet/parser.ts`), unified with DB overrides via `getEffectiveLeagueData()` (`lib/league/data.ts`).
 - **Language:** French (`lib/i18n/fr.ts`).

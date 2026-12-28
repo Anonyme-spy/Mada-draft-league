@@ -1,22 +1,13 @@
 import { fr } from "@/lib/i18n/fr";
 import { sanitizeRedirectTo } from "@/lib/auth/redirect";
 
-export type SocialAuthProvider = "discord" | "google";
 export type SocialAuthMode = "signin" | "link";
 
 const ERROR_MESSAGES = {
-  discord: {
-    cancelled: fr.auth.errors.discordCancelled,
-    alreadyLinked: fr.auth.errors.discordAlreadyLinked,
-    linkFailed: fr.auth.errors.discordLinkFailed,
-    failed: fr.auth.errors.discordFailed,
-  },
-  google: {
-    cancelled: fr.auth.errors.googleCancelled,
-    alreadyLinked: fr.auth.errors.googleAlreadyLinked,
-    linkFailed: fr.auth.errors.googleLinkFailed,
-    failed: fr.auth.errors.googleFailed,
-  },
+  cancelled: fr.auth.errors.discordCancelled,
+  alreadyLinked: fr.auth.errors.discordAlreadyLinked,
+  linkFailed: fr.auth.errors.discordLinkFailed,
+  failed: fr.auth.errors.discordFailed,
 } as const;
 
 export function buildSocialCallbackUrl(
@@ -65,23 +56,21 @@ function getErrorField(error: unknown, field: string): string | undefined {
 
 export function getSocialAuthErrorMessage(
   error: unknown,
-  provider: SocialAuthProvider,
   mode: SocialAuthMode
 ): string {
-  const messages = ERROR_MESSAGES[provider];
   const oauthError = getErrorField(error, "oauthError");
   const code = getErrorField(error, "code");
 
   if (oauthError === "access_denied") {
-    return messages.cancelled;
+    return ERROR_MESSAGES.cancelled;
   }
 
   if (mode === "link") {
     if (code === "account_already_linked_to_different_user") {
-      return messages.alreadyLinked;
+      return ERROR_MESSAGES.alreadyLinked;
     }
-    return messages.linkFailed;
+    return ERROR_MESSAGES.linkFailed;
   }
 
-  return messages.failed;
+  return ERROR_MESSAGES.failed;
 }

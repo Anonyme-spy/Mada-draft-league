@@ -6,7 +6,6 @@ import {
   buildSocialCallbackUrl,
   getSocialAuthErrorMessage,
   type SocialAuthMode,
-  type SocialAuthProvider,
 } from "@/lib/auth/social";
 import { fr } from "@/lib/i18n/fr";
 
@@ -23,42 +22,16 @@ function DiscordMark() {
   );
 }
 
-function GoogleMark() {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="#4285F4"
-      aria-hidden="true"
-      className="h-5 w-5 shrink-0"
-    >
-      <path d="M12.545 10.239v3.821h5.445c-.712 2.315-2.647 3.972-5.445 3.972a6.033 6.033 0 1 1 0-12.064c1.498 0 2.866.549 3.921 1.453l2.814-2.814A9.969 9.969 0 0 0 12.545 2C7.021 2 2.543 6.477 2.543 12s4.478 10 10.002 10c8.396 0 10.249-7.85 9.426-11.748l-9.426-.013z" />
-    </svg>
-  );
-}
-
-const LABELS = {
-  discord: {
-    signin: fr.auth.discordButton,
-    link: fr.auth.discordLink,
-  },
-  google: {
-    signin: fr.auth.googleButton,
-    link: fr.auth.googleLink,
-  },
-} as const;
-
 export function SocialAuthButton({
-  provider,
   mode,
   redirectTo,
 }: {
-  provider: SocialAuthProvider;
   mode: SocialAuthMode;
   redirectTo?: string;
 }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-  const isPrimary = provider === "discord" && mode === "signin";
+  const isPrimary = mode === "signin";
 
   function handleClick() {
     setError(null);
@@ -71,14 +44,14 @@ export function SocialAuthButton({
         );
         const result =
           mode === "signin"
-            ? await authClient.signIn.social({ provider, callbackURL })
-            : await authClient.linkSocial({ provider, callbackURL });
+            ? await authClient.signIn.social({ provider: "discord", callbackURL })
+            : await authClient.linkSocial({ provider: "discord", callbackURL });
 
         if (result && "error" in result && result.error) {
-          setError(getSocialAuthErrorMessage(result.error, provider, mode));
+          setError(getSocialAuthErrorMessage(result.error, mode));
         }
       } catch (cause) {
-        setError(getSocialAuthErrorMessage(cause, provider, mode));
+        setError(getSocialAuthErrorMessage(cause, mode));
       }
     });
   }
@@ -96,15 +69,8 @@ export function SocialAuthButton({
             : "inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-outline bg-surface-elevated px-4 py-2.5 text-sm font-bold text-on-background transition-colors hover:border-on-primary-container/60 hover:bg-surface-card hover:text-on-primary-container disabled:cursor-not-allowed disabled:opacity-60"
         }
       >
-        {provider === "discord" ? <DiscordMark /> : <GoogleMark />}
-        <span>
-          {isPending ? fr.auth.loading : LABELS[provider][mode]}
-        </span>
-        {isPrimary && (
-          <span className="rounded-full bg-on-primary/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-on-primary">
-            {fr.auth.recommended}
-          </span>
-        )}
+        <DiscordMark />
+        <span>{isPending ? fr.auth.loading : mode === "signin" ? fr.auth.discordButton : fr.auth.discordLink}</span>
       </button>
       {error && (
         <p

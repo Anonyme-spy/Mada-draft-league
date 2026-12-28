@@ -62,7 +62,7 @@ Plateforme web officielle de la **MDG Draft League (Madagascar) — Saison 3**. 
 
 ## 🔐 Comptes, Pronostics & Administration (Phase 2)
 
-L'authentification est **exclusivement sociale** : **Discord (recommandé)** et **Google**. La connexion et la création de compte se font depuis `/connexion` ; `/inscription` redirige vers `/connexion`.
+L'authentification se fait **exclusivement via Discord**. La connexion et la création de compte se font depuis `/connexion` ; `/inscription` redirige vers `/connexion`.
 
 ### Variables d'environnement
 
@@ -96,20 +96,15 @@ npm run build
    neon neon-auth config email-password update --branch <branch> --enabled false
    ```
 2. Créez une application dans le [Discord Developer Portal](https://discord.com/developers/applications) et ajoutez l'URI de redirection : `$NEON_AUTH_BASE_URL/callback/discord`.
-3. Créez un client OAuth Google et ajoutez l'URI de redirection : `$NEON_AUTH_BASE_URL/callback/google`.
-   En **production**, utilisez vos propres identifiants Google OAuth : la clé partagée est réservée au développement.
-4. Enregistrez les identifiants dans Neon (jamais dans les variables d'env de l'app ni dans le dépôt) :
+3. Enregistrez les identifiants Discord dans Neon (jamais dans les variables d'env de l'app ni dans le dépôt) :
    ```bash
    neon neon-auth oauth-provider add \
      --provider-id discord \
      --oauth-client-id <CLIENT_ID> \
      --oauth-client-secret-file <PATH_TO_SECRET_FILE>
-   neon neon-auth oauth-provider add \
-     --provider-id google \
-     --oauth-client-id <GOOGLE_CLIENT_ID> \
-     --oauth-client-secret-file <PATH_TO_GOOGLE_SECRET_FILE>
    ```
    (ou `--oauth-client-secret <CLIENT_SECRET>`).
+4. Si Google OAuth existe encore sur la branche Neon, supprimez-le pour ne conserver que Discord.
 5. Ajoutez les origines de confiance :
    ```bash
    neon neon-auth domain add http://localhost:3000

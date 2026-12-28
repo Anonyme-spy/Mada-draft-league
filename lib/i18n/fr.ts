@@ -27,12 +27,9 @@ export const fr = {
   },
   auth: {
     connexionTitle: "Connexion",
-    connexionSubtitle: "Connectez-vous ou créez votre compte avec Discord ou Google.",
+    connexionSubtitle: "Connectez-vous ou créez votre compte avec Discord.",
     discordButton: "Continuer avec Discord",
     discordLink: "Lier Discord",
-    googleButton: "Continuer avec Google",
-    googleLink: "Lier Google",
-    recommended: "Recommandé",
     signOut: "Se déconnecter",
     account: "Compte",
     admin: "Admin",
@@ -42,10 +39,6 @@ export const fr = {
       discordCancelled: "La connexion Discord a été annulée.",
       discordLinkFailed: "Impossible de lier Discord. Vérifiez vos comptes liés et réessayez.",
       discordAlreadyLinked: "Ce compte Discord est déjà lié à un autre compte.",
-      googleFailed: "La connexion Google a échoué. Réessayez.",
-      googleCancelled: "La connexion Google a été annulée.",
-      googleLinkFailed: "Impossible de lier Google. Vérifiez vos comptes liés et réessayez.",
-      googleAlreadyLinked: "Ce compte Google est déjà lié à un autre compte.",
     },
   },
   account: {
@@ -421,10 +414,216 @@ export const fr = {
     disclaimerBody:
       "MDG Draft League est un projet communautaire à but non lucratif. Ce site n'est ni affilié, ni approuvé, ni sponsorisé par Nintendo, Game Freak ou The Pokémon Company.",
   },
+  legal: {
+    updated: "Dernière mise à jour : 28 décembre 2026",
+    toc: "Sommaire",
+    supportTitle: "Contact",
+    supportDiscord: "Discord de la ligue",
+    supportGitHub: "GitHub (issues)",
+    relatedTitle: "Voir aussi",
+    privacy: {
+      title: "Politique de confidentialité",
+      subtitle:
+        "Comment MDG Draft League collecte, utilise et protège vos données personnelles lorsque vous utilisez le site et votre compte.",
+      metaDescription:
+        "Politique de confidentialité de MDG Draft League : données collectées via Discord, finalités, conservation, partage et droits des utilisateurs.",
+      related: [
+        { href: "/conditions-utilisation", label: "Conditions d'utilisation" },
+        { href: "/regles", label: "Règlement de la ligue" },
+      ],
+      sections: [
+        {
+          id: "responsable",
+          title: "Responsable du traitement",
+          paragraphs: [
+            "MDG Draft League est un projet communautaire bénévole et à but non lucratif consacré à la ligue Pokémon Draft de Madagascar. Le projet n'est ni affilié, ni approuvé, ni sponsorisé par Nintendo, Game Freak ou The Pokémon Company.",
+            "Pour toute question relative à vos données personnelles ou pour exercer vos droits, vous pouvez nous contacter via le Discord de la ligue ou en ouvrant une issue sur le dépôt GitHub du projet, accessibles depuis cette page et le pied de page du site.",
+          ],
+        },
+        {
+          id: "donnees-collectees",
+          title: "Données collectées",
+          paragraphs: [
+            "Nous ne collectons que les données nécessaires au fonctionnement du site et de la ligue :",
+          ],
+          items: [
+            "Compte Discord (via la connexion OAuth de Neon Auth) : identifiant Discord, nom d'utilisateur ou nom affiché, adresse email si Discord la transmet, et avatar.",
+            "Profil MDG Draft League : nom affiché, bio, Pokémon favori, coach favori, pseudo Pokémon Showdown et préférences de notifications.",
+            "Activité sur le site : pronostics enregistrés, demandes de rattachement à un coach (identifiant de coach et identifiant de compte Discord), propositions d'échanges ou de Free Agency, et éventuelles actions d'administration.",
+            "Données techniques : cookie de session signé nécessaire à la connexion, préférence de thème enregistrée localement dans votre navigateur, et journaux techniques de connexion ou d'erreur conservés par nos hébergeurs.",
+          ],
+        },
+        {
+          id: "finalites",
+          title: "Finalités et bases légales",
+          paragraphs: ["Vos données sont utilisées uniquement pour :"],
+          items: [
+            "vous authentifier et gérer votre compte, votre profil et vos accès (exécution du service demandé) ;",
+            "afficher le classement des pronostics et les informations de profil utiles à la ligue, notamment votre nom affiché ;",
+            "traiter les demandes de rattachement coach, les pronostics et les transactions, et permettre aux administrateurs de modérer le site (exécution du service et intérêt légitime à la sécurité) ;",
+            "assurer la sécurité, prévenir les abus et diagnostiquer les erreurs techniques (intérêt légitime).",
+          ],
+          note:
+            "Nous n'utilisons pas vos données pour de la publicité, du profilage commercial ou de la revente.",
+        },
+        {
+          id: "cookies",
+          title: "Cookies et stockage local",
+          paragraphs: [
+            "Le site n'utilise aucun cookie publicitaire ni outil de mesure d'audience tiers. Un cookie de session strictement nécessaire est déposé par Neon Auth pour maintenir votre connexion après l'authentification Discord. Votre choix de thème clair ou sombre est stocké dans le stockage local de votre navigateur et n'est pas transmis à nos serveurs.",
+            "La connexion Discord s'effectue via le service OAuth de Discord, qui applique sa propre politique de confidentialité.",
+          ],
+        },
+        {
+          id: "partage",
+          title: "Partage et sous-traitants",
+          paragraphs: [
+            "Vos données ne sont ni vendues ni louées. Elles peuvent être traitées par les prestataires techniques suivants, uniquement pour fournir le service :",
+          ],
+          items: [
+            "Neon : hébergement de la base de données PostgreSQL et service d'authentification Neon Auth ;",
+            "Vercel : hébergement et diffusion du site ;",
+            "Discord : authentification OAuth et hébergement de la communauté de la ligue ;",
+            "Google Sheets : publication des données sportives publiques de la ligue (coachs, équipes, matchs, statistiques), sans données de compte privées.",
+          ],
+        },
+        {
+          id: "conservation",
+          title: "Durée de conservation",
+          paragraphs: [
+            "Les données de votre compte et de votre profil sont conservées tant que votre compte existe et que le site est en activité. Les pronostics et demandes de rattachement sont conservés pour permettre le fonctionnement de la ligue et l'historique des classements.",
+            "Vous pouvez demander la suppression de votre compte et des données associées à tout moment via les canaux de contact indiqués sur cette page. Les journaux techniques sont conservés pour une durée limitée par nos hébergeurs, le temps nécessaire au diagnostic et à la sécurité.",
+          ],
+        },
+        {
+          id: "securite",
+          title: "Sécurité",
+          paragraphs: [
+            "Le site est diffusé en HTTPS. La session est protégée par un cookie signé et les accès d'administration sont réservés aux organisateurs autorisés. Malgré ces mesures, aucun service ne peut garantir une sécurité absolue ; signalez-nous toute faille ou activité suspecte via les canaux de contact.",
+          ],
+        },
+        {
+          id: "droits",
+          title: "Vos droits",
+          paragraphs: [
+            "Selon la réglementation applicable, notamment le RGPD lorsque celui-ci s'applique, vous disposez d'un droit d'accès, de rectification, d'effacement, de limitation, d'opposition et de portabilité de vos données. Vous pouvez également retirer votre consentement lorsque le traitement repose sur celui-ci.",
+            "Pour exercer ces droits, contactez-nous sur Discord ou via les issues GitHub. Nous pouvons vous demander de vérifier votre compte Discord avant de traiter votre demande. Vous avez aussi le droit d'introduire une réclamation auprès de l'autorité de protection des données compétente.",
+          ],
+        },
+        {
+          id: "mineurs",
+          title: "Mineurs",
+          paragraphs: [
+            "Le site est destiné à la communauté de la ligue et ne cible pas particulièrement les enfants. L'utilisation de la connexion Discord suppose de respecter l'âge minimum exigé par Discord et, le cas échéant, d'avoir l'autorisation de votre représentant légal.",
+          ],
+        },
+        {
+          id: "modifications",
+          title: "Modifications",
+          paragraphs: [
+            "Cette politique peut être mise à jour pour refléter l'évolution du site ou de la réglementation. La date de dernière mise à jour figure en haut de cette page ; en cas de changement important, l'information sera relayée sur le Discord de la ligue.",
+          ],
+        },
+      ],
+    },
+    terms: {
+      title: "Conditions d'utilisation",
+      subtitle:
+        "Les règles d'accès et d'utilisation de MDG Draft League, plateforme communautaire de la ligue Pokémon Draft de Madagascar.",
+      metaDescription:
+        "Conditions d'utilisation de MDG Draft League : compte Discord, bonne conduite, pronostics, propriété intellectuelle et responsabilité.",
+      related: [
+        { href: "/confidentialite", label: "Politique de confidentialité" },
+        { href: "/regles", label: "Règlement de la ligue" },
+      ],
+      sections: [
+        {
+          id: "objet",
+          title: "Objet du service",
+          paragraphs: [
+            "MDG Draft League met à disposition un site communautaire gratuit et sans but lucratif pour consulter le classement, le calendrier, les effectifs, les statistiques et les règles de la ligue, et pour participer aux pronostics et à la gestion de votre compte de coach.",
+            "Le site n'est ni affilié, ni approuvé, ni sponsorisé par Nintendo, Game Freak ou The Pokémon Company. Pokémon et les marques associées appartiennent à leurs propriétaires respectifs. L'utilisation du site implique l'acceptation des présentes conditions et de la politique de confidentialité.",
+          ],
+        },
+        {
+          id: "compte",
+          title: "Compte et connexion Discord",
+          paragraphs: [
+            "L'accès à un compte se fait exclusivement via Discord. Vous devez utiliser un compte Discord valide et respecter les conditions d'utilisation de Discord.",
+          ],
+          items: [
+            "Vous êtes responsable de la confidentialité de votre compte Discord et de toutes les actions effectuées depuis celui-ci.",
+            "Les informations de votre profil (nom affiché, bio, favoris) doivent être exactes et respectueuses ; votre nom affiché peut apparaître dans le classement des pronostics.",
+            "Un administrateur peut refuser ou révoquer un rattachement coach, supprimer un contenu ou suspendre l'accès en cas de manquement aux présentes conditions.",
+          ],
+        },
+        {
+          id: "conduite",
+          title: "Règles de bonne conduite",
+          paragraphs: ["En utilisant le site, vous vous engagez à :"],
+          items: [
+            "respecter les autres membres et ne pas harceler, menacer, insulter ou discriminer ;",
+            "ne pas usurper l'identité d'un autre coach ou organiser de fausses déclarations ;",
+            "ne pas tenter de contourner l'authentification, les droits d'administration ou les limites techniques du site ;",
+            "ne pas publier de contenu illégal, malveillant, spam ou destiné à nuire au site ;",
+            "ne pas manipuler les pronostics, les transactions ou les résultats ;",
+            "ne pas extraire massivement le site ou ses données sans autorisation.",
+          ],
+        },
+        {
+          id: "pronostics",
+          title: "Pronostics et vie de la ligue",
+          paragraphs: [
+            "Les pronostics sont un jeu gratuit sans mise d'argent. Les points sont attribués à partir des résultats officiels et peuvent être corrigés par les administrateurs en cas d'erreur ou de mise à jour du Google Sheet.",
+            "Le site ne gère aucun paiement lié à la ligue : les inscriptions, dotations et règles sportives relèvent des organisateurs et du règlement publié sur la page Règles.",
+          ],
+        },
+        {
+          id: "contenu",
+          title: "Contenus et propriété intellectuelle",
+          paragraphs: [
+            "Le code source du site est distribué sous licence MIT, disponible sur le dépôt GitHub. Les contenus que vous ajoutez à votre profil restent les vôtres ; vous autorisez le site à les afficher dans le cadre du fonctionnement de la ligue.",
+            "Les logos, noms d'équipes, Pokémon et visuels associés appartiennent à leurs propriétaires respectifs et sont utilisés dans un cadre de fan project non commercial.",
+          ],
+        },
+        {
+          id: "disponibilite",
+          title: "Disponibilité et responsabilité",
+          paragraphs: [
+            "Le site est fourni « en l'état », sans garantie de disponibilité continue ni d'absence d'erreur. Les données affichées proviennent du Google Sheet officiel et des saisies des administrateurs ; elles peuvent être temporairement incomplètes ou inexactes.",
+            "Dans les limites permises par la loi, le projet et ses bénévoles ne peuvent être tenus responsables des dommages indirects liés à l'utilisation du site. Les liens externes (Discord, GitHub, Google Sheets) relèvent de leurs services respectifs.",
+          ],
+        },
+        {
+          id: "resiliation",
+          title: "Suppression du compte et résiliation",
+          paragraphs: [
+            "Vous pouvez arrêter d'utiliser le site à tout moment et demander la suppression de votre compte via les canaux de contact. Un administrateur peut suspendre ou supprimer un compte en cas de violation des présentes conditions ou des règles de la ligue.",
+          ],
+        },
+        {
+          id: "modifications",
+          title: "Modification des conditions",
+          paragraphs: [
+            "Ces conditions peuvent être mises à jour pour refléter l'évolution du site ou de la ligue. La date de dernière mise à jour figure en haut de cette page ; en cas de changement important, l'information sera relayée sur le Discord de la ligue.",
+          ],
+        },
+        {
+          id: "droit-applicable",
+          title: "Droit applicable et contact",
+          paragraphs: [
+            "Les présentes conditions sont interprétées conformément au droit malgache, sans priver les utilisateurs des protections impératives dont ils bénéficient dans leur pays de résidence. En cas de difficulté, contactez d'abord l'équipe via le Discord ou les issues GitHub pour rechercher une solution amiable.",
+          ],
+        },
+      ],
+    },
+  },
   footer: {
     disclaimer:
       "Fan project non lucratif — Pokémon © Nintendo / Game Freak / The Pokémon Company.",
     copyright: "© 2026 Anonyme-spy & MDG Draft League Team",
+    privacy: "Confidentialité",
+    terms: "Conditions d'utilisation",
     license: "Licence MIT",
     github: "GitHub",
     status: {
