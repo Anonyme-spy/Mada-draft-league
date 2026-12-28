@@ -11,3 +11,8 @@ tsconfig.tsbuildinfo
 graphify-out/
 .vercel
 .idea/
+.agent/
+.agents/
+.gemini/
+.opencode/
+.impeccable/
