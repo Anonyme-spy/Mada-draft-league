@@ -1,5 +1,36 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchGoogleSheetGrid } from "../lib/sheet/google-api";
+import * as XLSX from "xlsx";
+import {
+  fetchGoogleSheetGrid,
+  fetchPublicXlsxGrid,
+} from "../lib/sheet/google-api";
+
+describe("fetchPublicXlsxGrid", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("parses a public XLSX export into its sheet grid", async () => {
+    const workbook = XLSX.utils.book_new();
+    const sheet = XLSX.utils.aoa_to_sheet([
+      ["Coach", "Wins"],
+      ["Anonymespy", 3],
+    ]);
+    XLSX.utils.book_append_sheet(workbook, sheet, "Data");
+    const bytes = XLSX.write(workbook, { type: "buffer", bookType: "xlsx" });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(Buffer.from(bytes), { status: 200 }))
+    );
+
+    const grid = await fetchPublicXlsxGrid("public-sheet-id");
+
+    expect(grid.Data).toEqual([
+      ["Coach", "Wins"],
+      ["Anonymespy", 3],
+    ]);
+  });
+});
 
 describe("fetchGoogleSheetGrid", () => {
   afterEach(() => {
