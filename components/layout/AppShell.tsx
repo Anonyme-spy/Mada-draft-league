@@ -19,6 +19,7 @@ import {
   Users,
   UserRound,
   X,
+  type LucideIcon,
 } from "lucide-react";
 import { fr } from "@/lib/i18n/fr";
 import type { SessionUser } from "@/lib/auth/session";
@@ -47,7 +48,9 @@ export const SECONDARY_NAV = [
   { href: "/regles", label: fr.nav.rules, icon: BookOpen },
 ];
 
-export function getMobileSecondaryNav(initialUser: SessionUser | null) {
+type MobileNavItem = { href: string; label: string; icon: LucideIcon };
+
+export function getMobileSecondaryNav(initialUser: SessionUser | null): MobileNavItem[] {
   return [
     ...SECONDARY_NAV,
     { href: "/application", label: fr.nav.application, icon: Smartphone },
@@ -55,6 +58,50 @@ export function getMobileSecondaryNav(initialUser: SessionUser | null) {
       ? [{ href: "/compte", label: fr.auth.account, icon: UserRound }]
       : []),
   ];
+}
+
+export function MobileSecondaryNavTile({
+  item,
+  active,
+  onClick,
+}: {
+  item: MobileNavItem;
+  active: boolean;
+  onClick: () => void;
+}) {
+  const Icon = item.icon;
+  const className = `flex items-center gap-2.5 rounded-xl border p-3.5 text-sm font-semibold transition-all active:scale-[0.98] motion-reduce:active:scale-100 ${
+    active
+      ? "border-on-primary-container/35 bg-primary/20 text-on-primary-container"
+      : "border-outline-subtle bg-surface-muted text-on-surface-card hover:border-on-primary-container/30"
+  }`;
+  const content = (
+    <>
+      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+      <span>{item.label}</span>
+    </>
+  );
+
+  // Full document load lets the guarded head script capture beforeinstallprompt on /application.
+  return item.href === "/application" ? (
+    <a
+      href={item.href}
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      className={className}
+    >
+      {content}
+    </a>
+  ) : (
+    <Link
+      href={item.href}
+      onClick={onClick}
+      aria-current={active ? "page" : undefined}
+      className={className}
+    >
+      {content}
+    </Link>
+  );
 }
 
 function MdgCrest() {
@@ -279,26 +326,14 @@ export function AppShell({
               </button>
             </div>
             <div className="grid grid-cols-2 gap-2.5">
-              {mobileSecondaryNav.map((item) => {
-                const Icon = item.icon;
-                const active = isActive(item.href);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    onClick={() => closeMoreMenu()}
-                    aria-current={active ? "page" : undefined}
-                    className={`flex items-center gap-2.5 rounded-xl border p-3.5 text-sm font-semibold transition-all active:scale-[0.98] motion-reduce:active:scale-100 ${
-                      active
-                        ? "border-on-primary-container/35 bg-primary/20 text-on-primary-container"
-                        : "border-outline-subtle bg-surface-muted text-on-surface-card hover:border-on-primary-container/30"
-                    }`}
-                  >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    <span>{item.label}</span>
-                  </Link>
-                );
-              })}
+              {mobileSecondaryNav.map((item) => (
+                <MobileSecondaryNavTile
+                  key={item.href}
+                  item={item}
+                  active={isActive(item.href)}
+                  onClick={() => closeMoreMenu()}
+                />
+              ))}
             </div>
           </div>
         </div>

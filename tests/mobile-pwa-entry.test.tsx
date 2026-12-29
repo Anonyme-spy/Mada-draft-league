@@ -12,9 +12,22 @@ vi.mock("next/font/google", () => ({
   IBM_Plex_Mono: () => ({ variable: "--font-plex-mono" }),
 }));
 
+vi.mock("@/components/layout/NavigationLink", () => ({
+  default: ({ children, ...props }: React.ComponentProps<"a">) => (
+    <a data-client-link="true" {...props}>
+      {children}
+    </a>
+  ),
+}));
+
 import RootLayout from "@/app/layout";
 import ApplicationPage, { metadata } from "@/app/application/page";
-import { AppShell, getMobileSecondaryNav, SECONDARY_NAV } from "@/components/layout/AppShell";
+import {
+  AppShell,
+  getMobileSecondaryNav,
+  MobileSecondaryNavTile,
+  SECONDARY_NAV,
+} from "@/components/layout/AppShell";
 import { InstallAppPrompt } from "@/components/pwa/InstallAppPrompt";
 import { fr } from "@/lib/i18n/fr";
 import {
@@ -203,5 +216,34 @@ describe("mobile Plus drawer navigation", () => {
     expect(html).not.toContain('href="/application"');
     const plusButton = html.match(/<button[^>]*aria-haspopup="dialog"[^>]*>/)?.[0];
     expect(plusButton).toContain("text-on-primary-container");
+  });
+
+  it("uses a full document navigation for /application so the head capture script runs", () => {
+    const item = getMobileSecondaryNav(null).find((entry) => entry.href === "/application");
+    expect(item).toBeDefined();
+    const html = decodeHtml(
+      renderToStaticMarkup(
+        <MobileSecondaryNavTile item={item!} active onClick={() => {}} />
+      )
+    );
+
+    expect(html).toContain('href="/application"');
+    expect(html).toContain('aria-current="page"');
+    expect(html).toContain("text-on-primary-container");
+    expect(html).not.toContain("data-client-link");
+  });
+
+  it("keeps client-side Link navigation for other drawer items", () => {
+    const item = getMobileSecondaryNav(null).find((entry) => entry.href === "/pronostics");
+    expect(item).toBeDefined();
+    const html = decodeHtml(
+      renderToStaticMarkup(
+        <MobileSecondaryNavTile item={item!} active={false} onClick={() => {}} />
+      )
+    );
+
+    expect(html).toContain('href="/pronostics"');
+    expect(html).toContain("data-client-link");
+    expect(html).not.toContain('aria-current="page"');
   });
 });
