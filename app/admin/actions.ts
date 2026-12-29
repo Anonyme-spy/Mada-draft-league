@@ -30,6 +30,7 @@ import {
   type AnnouncementCategory,
 } from "@/lib/league/announcements";
 import type { ActionResult } from "@/lib/actions/types";
+import { checkMutationLimit } from "@/lib/security/rate-limit";
 import { fr } from "@/lib/i18n/fr";
 
 async function requireAdmin(): Promise<SessionUser | null> {
@@ -45,6 +46,9 @@ export async function saveKickoffAction(
   const admin = await requireAdmin();
   if (!admin) {
     return { ok: false, error: fr.admin.errors.accessDenied };
+  }
+  if (!(await checkMutationLimit(admin.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
   }
 
   if (!matchKey || !kickoffLocal) {
@@ -84,6 +88,9 @@ export async function clearKickoffAction(
   if (!admin) {
     return { ok: false, error: fr.admin.errors.accessDenied };
   }
+  if (!(await checkMutationLimit(admin.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
+  }
 
   const data = await getLeagueData();
   const match = data.matches.find((m) => m.id === matchKey);
@@ -118,6 +125,9 @@ export async function approveCoachLinkAction(
   if (!admin) {
     return { ok: false, error: fr.admin.errors.accessDenied };
   }
+  if (!(await checkMutationLimit(admin.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
+  }
   if (!Number.isInteger(linkId) || linkId <= 0) {
     return { ok: false, error: fr.admin.errors.linkNotFound };
   }
@@ -142,6 +152,9 @@ export async function rejectCoachLinkAction(
   const admin = await requireAdmin();
   if (!admin) {
     return { ok: false, error: fr.admin.errors.accessDenied };
+  }
+  if (!(await checkMutationLimit(admin.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
   }
   if (!Number.isInteger(linkId) || linkId <= 0) {
     return { ok: false, error: fr.admin.errors.linkNotFound };
@@ -168,6 +181,9 @@ export async function revokeCoachLinkAction(
   if (!admin) {
     return { ok: false, error: fr.admin.errors.accessDenied };
   }
+  if (!(await checkMutationLimit(admin.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
+  }
   if (!Number.isInteger(linkId) || linkId <= 0) {
     return { ok: false, error: fr.admin.errors.linkNotFound };
   }
@@ -191,6 +207,9 @@ export async function refreshLeagueDataAction(): Promise<ActionResult> {
   if (!admin) {
     return { ok: false, error: fr.admin.errors.accessDenied };
   }
+  if (!(await checkMutationLimit(admin.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
+  }
 
   try {
     await refreshLeagueData();
@@ -208,6 +227,9 @@ export async function reviewTransactionAction(
   const admin = await requireAdmin();
   if (!admin) {
     return { ok: false, error: fr.admin.errors.accessDenied };
+  }
+  if (!(await checkMutationLimit(admin.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
   }
   if (
     !Number.isInteger(id) ||
@@ -259,6 +281,9 @@ export async function publishMatchResultAction(input: {
   const admin = await requireAdmin();
   if (!admin) {
     return { ok: false, error: fr.admin.errors.accessDenied };
+  }
+  if (!(await checkMutationLimit(admin.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
   }
 
   const matchKey = typeof input?.matchKey === "string" ? input.matchKey.trim() : "";
@@ -327,6 +352,9 @@ export async function updateDraftStateAction(input: {
   if (!admin) {
     return { ok: false, error: fr.admin.errors.accessDenied };
   }
+  if (!(await checkMutationLimit(admin.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
+  }
 
   if (
     !VALID_DRAFT_STATUSES.has(input?.status) ||
@@ -387,6 +415,9 @@ export async function createAnnouncementAction(input: {
   if (!admin) {
     return { ok: false, error: fr.admin.errors.accessDenied };
   }
+  if (!(await checkMutationLimit(admin.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
+  }
 
   const title = typeof input?.title === "string" ? input.title.trim() : "";
   if (!title) {
@@ -430,6 +461,9 @@ export async function deleteAnnouncementAction(
   const admin = await requireAdmin();
   if (!admin) {
     return { ok: false, error: fr.admin.errors.accessDenied };
+  }
+  if (!(await checkMutationLimit(admin.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
   }
   if (!Number.isInteger(id) || id <= 0) {
     return { ok: false, error: fr.admin.errors.announcementNotFound };

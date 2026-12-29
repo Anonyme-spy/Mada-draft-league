@@ -1,4 +1,8 @@
 export const fr = {
+  errors: {
+    rateLimited:
+      "Trop de requêtes. Veuillez patienter avant de réessayer.",
+  },
   brand: {
     name: "MDG Draft League",
     logoAlt: "Logo MDG Draft League",

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fr } from "../lib/i18n/fr";
 
 const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
@@ -6,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   getLeagueData: vi.fn(),
   createTransactionProposal: vi.fn(),
   revalidatePath: vi.fn(),
+  checkMutationLimit: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -26,6 +28,10 @@ vi.mock("@/lib/league/transactions-repo", () => ({
 
 vi.mock("next/cache", () => ({
   revalidatePath: mocks.revalidatePath,
+}));
+
+vi.mock("@/lib/security/rate-limit", () => ({
+  checkMutationLimit: mocks.checkMutationLimit,
 }));
 
 import { proposeTransactionAction } from "../app/transactions/actions";
@@ -83,6 +89,7 @@ describe("proposeTransactionAction", () => {
       ],
     });
     mocks.createTransactionProposal.mockResolvedValue({ id: 1 });
+    mocks.checkMutationLimit.mockResolvedValue(true);
   });
 
   it("creates a free agency proposal for an approved coach and revalidates", async () => {
@@ -256,6 +263,20 @@ describe("proposeTransactionAction", () => {
     });
     expect(emptyOut.ok).toBe(false);
 
+    expect(mocks.createTransactionProposal).not.toHaveBeenCalled();
+  });
+
+  it("returns a rate-limit error without creating a proposal when throttled", async () => {
+    mocks.checkMutationLimit.mockResolvedValueOnce(false);
+
+    expect(
+      await proposeTransactionAction({
+        type: "free_agency",
+        pokemonOut: "Gardevoir",
+        pokemonIn: "Gholdengo",
+      })
+    ).toEqual({ ok: false, error: fr.errors.rateLimited });
+    expect(mocks.checkMutationLimit).toHaveBeenCalledWith("user-1");
     expect(mocks.createTransactionProposal).not.toHaveBeenCalled();
   });
 });

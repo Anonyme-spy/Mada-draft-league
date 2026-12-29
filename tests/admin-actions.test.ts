@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fr } from "../lib/i18n/fr";
 
 const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
@@ -13,6 +14,7 @@ const mocks = vi.hoisted(() => ({
   upsertDraftState: vi.fn(),
   createAnnouncement: vi.fn(),
   deleteAnnouncement: vi.fn(),
+  checkMutationLimit: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -61,6 +63,10 @@ vi.mock("@/lib/league/announcements", () => ({
   deleteAnnouncement: mocks.deleteAnnouncement,
 }));
 
+vi.mock("@/lib/security/rate-limit", () => ({
+  checkMutationLimit: mocks.checkMutationLimit,
+}));
+
 import {
   createAnnouncementAction,
   deleteAnnouncementAction,
@@ -95,6 +101,7 @@ describe("admin actions", () => {
     };
     mocks.getLeagueData.mockResolvedValue(league);
     mocks.getEffectiveLeagueData.mockResolvedValue(league);
+    mocks.checkMutationLimit.mockResolvedValue(true);
   });
 
   it("uses effective league data to refuse kickoffs on overridden played matches", async () => {
@@ -273,5 +280,34 @@ describe("admin actions", () => {
 
     expect(await refreshLeagueDataAction()).toEqual({ ok: true });
     expect(mocks.refreshLeagueData).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns a rate-limit error and skips admin mutations when throttled", async () => {
+    mocks.checkMutationLimit.mockResolvedValue(false);
+
+    expect(await saveKickoffAction("w1-1-2", "2026-12-30T18:00")).toEqual({
+      ok: false,
+      error: fr.errors.rateLimited,
+    });
+    expect(
+      await createAnnouncementAction({
+        title: "Test",
+        body: "Body",
+        category: "info",
+      })
+    ).toEqual({ ok: false, error: fr.errors.rateLimited });
+    expect(await deleteAnnouncementAction(1)).toEqual({
+      ok: false,
+      error: fr.errors.rateLimited,
+    });
+    expect(await refreshLeagueDataAction()).toEqual({
+      ok: false,
+      error: fr.errors.rateLimited,
+    });
+    expect(mocks.checkMutationLimit).toHaveBeenCalledWith("admin-1");
+    expect(mocks.upsertKickoff).not.toHaveBeenCalled();
+    expect(mocks.createAnnouncement).not.toHaveBeenCalled();
+    expect(mocks.deleteAnnouncement).not.toHaveBeenCalled();
+    expect(mocks.refreshLeagueData).not.toHaveBeenCalled();
   });
 });

@@ -9,6 +9,8 @@ import {
   type TransactionProposalType,
 } from "@/lib/league/transactions-repo";
 import type { ActionResult } from "@/lib/actions/types";
+import { fr } from "@/lib/i18n/fr";
+import { checkMutationLimit } from "@/lib/security/rate-limit";
 
 export type ProposeTransactionInput = {
   type: TransactionProposalType;
@@ -27,6 +29,9 @@ export async function proposeTransactionAction(
       ok: false,
       error: "Vous devez être connecté pour proposer une transaction.",
     };
+  }
+  if (!(await checkMutationLimit(user.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
   }
 
   if (input.type !== "free_agency" && input.type !== "trade") {

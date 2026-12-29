@@ -9,6 +9,7 @@ import {
 } from "@/lib/league/predictions";
 import { getKickoff, savePrediction } from "@/lib/predictions/repository";
 import type { ActionResult } from "@/lib/actions/types";
+import { checkMutationLimit } from "@/lib/security/rate-limit";
 import { fr } from "@/lib/i18n/fr";
 
 export async function savePredictionAction(
@@ -18,6 +19,9 @@ export async function savePredictionAction(
   const user = await getSessionUser();
   if (!user) {
     return { ok: false, error: fr.predictions.errors.loginRequired };
+  }
+  if (!(await checkMutationLimit(user.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
   }
 
   const data = await getEffectiveLeagueData();

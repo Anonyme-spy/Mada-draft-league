@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fr } from "../lib/i18n/fr";
 
 const mocks = vi.hoisted(() => ({
   getSessionUser: vi.fn(),
@@ -8,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   approveCoachLink: vi.fn(),
   getLeagueData: vi.fn(),
   revalidatePath: vi.fn(),
+  checkMutationLimit: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -32,6 +34,10 @@ vi.mock("next/cache", () => ({
   revalidatePath: mocks.revalidatePath,
 }));
 
+vi.mock("@/lib/security/rate-limit", () => ({
+  checkMutationLimit: mocks.checkMutationLimit,
+}));
+
 import {
   requestCoachLinkAction,
   updateProfileAction,
@@ -50,6 +56,7 @@ describe("updateProfileAction", () => {
       coaches: [{ id: 7, name: "Coach", teamName: "Team" }],
     });
     mocks.updateProfile.mockResolvedValue({});
+    mocks.checkMutationLimit.mockResolvedValue(true);
   });
 
   it("normalizes and persists every profile field", async () => {
@@ -190,6 +197,16 @@ describe("updateProfileAction", () => {
       null
     );
   });
+
+  it("returns a rate-limit error without writing when throttled", async () => {
+    mocks.checkMutationLimit.mockResolvedValueOnce(false);
+
+    expect(
+      await updateProfileAction({ displayName: "Name", bio: "" })
+    ).toEqual({ ok: false, error: fr.errors.rateLimited });
+    expect(mocks.checkMutationLimit).toHaveBeenCalledWith("user-1");
+    expect(mocks.updateProfile).not.toHaveBeenCalled();
+  });
 });
 
 describe("requestCoachLinkAction", () => {
@@ -251,5 +268,15 @@ describe("requestCoachLinkAction", () => {
     });
     expect(errorSpy).toHaveBeenCalled();
     errorSpy.mockRestore();
+  });
+
+  it("returns a rate-limit error without creating a link when throttled", async () => {
+    mocks.checkMutationLimit.mockResolvedValueOnce(false);
+
+    expect(await requestCoachLinkAction(7)).toEqual({
+      ok: false,
+      error: fr.errors.rateLimited,
+    });
+    expect(mocks.createCoachLinkRequest).not.toHaveBeenCalled();
   });
 });

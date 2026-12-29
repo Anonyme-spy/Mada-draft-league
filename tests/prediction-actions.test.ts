@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   getKickoff: vi.fn(),
   savePrediction: vi.fn(),
   revalidatePath: vi.fn(),
+  checkMutationLimit: vi.fn(),
 }));
 
 vi.mock("@/lib/auth/session", () => ({
@@ -26,6 +27,10 @@ vi.mock("next/cache", () => ({
   revalidatePath: mocks.revalidatePath,
 }));
 
+vi.mock("@/lib/security/rate-limit", () => ({
+  checkMutationLimit: mocks.checkMutationLimit,
+}));
+
 import { savePredictionAction } from "../app/pronostics/actions";
 
 const MATCH = {
@@ -43,6 +48,7 @@ describe("savePredictionAction", () => {
     mocks.getEffectiveLeagueData.mockResolvedValue({ matches: [MATCH] });
     mocks.getKickoff.mockResolvedValue(null);
     mocks.savePrediction.mockResolvedValue(undefined);
+    mocks.checkMutationLimit.mockResolvedValue(true);
   });
 
   it("requires authentication before loading league data", async () => {
@@ -94,5 +100,16 @@ describe("savePredictionAction", () => {
     expect(await savePredictionAction("w1-1-2", 2)).toEqual({ ok: true });
     expect(mocks.savePrediction).toHaveBeenCalledWith("user-1", "w1-1-2", 2);
     expect(mocks.revalidatePath).toHaveBeenCalledWith("/pronostics");
+  });
+
+  it("returns a rate-limit error without saving a prediction when throttled", async () => {
+    mocks.checkMutationLimit.mockResolvedValueOnce(false);
+
+    expect(await savePredictionAction("w1-1-2", 2)).toEqual({
+      ok: false,
+      error: fr.errors.rateLimited,
+    });
+    expect(mocks.checkMutationLimit).toHaveBeenCalledWith("user-1");
+    expect(mocks.savePrediction).not.toHaveBeenCalled();
   });
 });

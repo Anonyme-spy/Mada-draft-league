@@ -9,6 +9,7 @@ import {
   createCoachLinkRequest,
 } from "@/lib/coach-links/repository";
 import type { ActionResult } from "@/lib/actions/types";
+import { checkMutationLimit } from "@/lib/security/rate-limit";
 import { fr } from "@/lib/i18n/fr";
 
 export type ProfileActionInput = {
@@ -42,6 +43,9 @@ export async function updateProfileAction(
   const user = await getSessionUser();
   if (!user) {
     return { ok: false, error: fr.account.errors.unauthorized };
+  }
+  if (!(await checkMutationLimit(user.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
   }
 
   const isFormData = input instanceof FormData;
@@ -163,6 +167,9 @@ export async function requestCoachLinkAction(
   const user = await getSessionUser();
   if (!user) {
     return { ok: false, error: fr.account.errors.unauthorized };
+  }
+  if (!(await checkMutationLimit(user.id))) {
+    return { ok: false, error: fr.errors.rateLimited };
   }
 
   if (!Number.isInteger(coachId) || coachId <= 0) {
