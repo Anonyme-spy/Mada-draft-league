@@ -6,7 +6,6 @@ import { fr } from "@/lib/i18n/fr";
 import {
   captureInstallPrompt,
   clearInstallPrompt,
-  hasInstalledRelatedApps,
   isStandaloneWindow,
   resolveInstallState,
   takeInstallPrompt,
@@ -39,15 +38,9 @@ export function InstallAppPrompt() {
     }
     if (earlyPrompt && !installedRef.current) setPromptEvent(earlyPrompt);
 
-    // Keep the neutral SSR gate until the related-apps check settles so an
-    // installed PWA never flashes an install button in a regular browser tab.
-    async function detectInstalledPwa() {
-      const relatedInstalled = await hasInstalledRelatedApps(window.navigator);
-      if (cancelled) return;
-      if (relatedInstalled) markInstalled();
+    if (!isStandaloneWindow(window) && !installedRef.current) {
       setHydrated(true);
     }
-    void detectInstalledPwa();
 
     function handleBeforeInstallPrompt(event: Event) {
       if (installedRef.current) return;

@@ -34,7 +34,6 @@ import {
   captureInstallPrompt,
   clearInstallPrompt,
   earlyInstallPromptScript,
-  hasInstalledRelatedApps,
   isStandaloneWindow,
   PWA_PATH,
   resolveInstallState,
@@ -56,7 +55,7 @@ function fakeWindow(matches: boolean, iosStandalone?: boolean) {
   } as unknown as Pick<Window, "matchMedia" | "navigator">;
 }
 
-describe("PWA standalone and installed-related-apps detection", () => {
+describe("PWA installed-state detection", () => {
   it("detects standalone display mode", () => {
     expect(isStandaloneWindow(fakeWindow(true))).toBe(true);
     expect(isStandaloneWindow(fakeWindow(true, false))).toBe(true);
@@ -71,45 +70,17 @@ describe("PWA standalone and installed-related-apps detection", () => {
     expect(isStandaloneWindow(fakeWindow(false, false))).toBe(false);
   });
 
-  it("returns false when getInstalledRelatedApps is unsupported", async () => {
-    expect(await hasInstalledRelatedApps({})).toBe(false);
-  });
-
-  it("returns false when no related app is installed", async () => {
-    expect(
-      await hasInstalledRelatedApps({
-        getInstalledRelatedApps: vi.fn().mockResolvedValue([]),
-      })
-    ).toBe(false);
-    expect(
-      await hasInstalledRelatedApps({
-        getInstalledRelatedApps: vi.fn().mockResolvedValue(null),
-      })
-    ).toBe(false);
-  });
-
-  it("returns true when a related app is installed", async () => {
-    const getInstalledRelatedApps = vi.fn().mockResolvedValue([
-      { platform: "webapp", url: "https://mdg-draft-league.anonymespy.tech/manifest.webmanifest" },
-    ]);
-
-    expect(await hasInstalledRelatedApps({ getInstalledRelatedApps })).toBe(true);
-    expect(getInstalledRelatedApps).toHaveBeenCalledTimes(1);
-  });
-
-  it("returns false when the related-apps check rejects", async () => {
-    expect(
-      await hasInstalledRelatedApps({
-        getInstalledRelatedApps: vi.fn().mockRejectedValue(new Error("denied")),
-      })
-    ).toBe(false);
-  });
-
   it("prioritizes installed state, then install prompt, then manual instructions", () => {
     expect(resolveInstallState(true, true)).toBe("installed");
     expect(resolveInstallState(false, true)).toBe("installed");
     expect(resolveInstallState(true, false)).toBe("prompt");
     expect(resolveInstallState(false, false)).toBe("manual");
+  });
+
+  it("ignores a prompt event after installed state is known", () => {
+    const installed = true;
+    const promptEvent = { preventDefault: vi.fn() } as unknown as BeforeInstallPromptEvent;
+    expect(resolveInstallState(Boolean(promptEvent), installed)).toBe("installed");
   });
 });
 

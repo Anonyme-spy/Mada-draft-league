@@ -1,19 +1,9 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { headers } from "next/headers";
+import { describe, expect, it } from "vitest";
 import manifest from "../app/manifest";
 import nextConfig from "../next.config";
 import { shouldRegisterServiceWorker } from "../lib/pwa/registration";
-
-vi.mock("next/headers", () => ({ headers: vi.fn() }));
-
-const mockedHeaders = vi.mocked(headers);
-
-afterEach(() => {
-  mockedHeaders.mockReset();
-  vi.unstubAllEnvs();
-});
 
 function pngSize(filePath: string) {
   const buffer = readFileSync(filePath);
@@ -27,44 +17,8 @@ function pngSize(filePath: string) {
 const root = path.resolve(__dirname, "..");
 
 describe("web app manifest", () => {
-  it("uses the forwarded origin for absolute PWA identity and self-reference", async () => {
-    mockedHeaders.mockResolvedValue(
-      new Headers({
-        host: "internal.example.invalid",
-        "x-forwarded-host": "preview.example.com",
-        "x-forwarded-proto": "http",
-      })
-    );
-    const appManifest = await manifest();
-
-    expect(appManifest.id).toBe("http://preview.example.com/");
-    expect(appManifest.related_applications).toEqual([
-      {
-        platform: "webapp",
-        url: "http://preview.example.com/manifest.webmanifest",
-        id: "http://preview.example.com/",
-      },
-    ]);
-    expect(appManifest.prefer_related_applications).not.toBe(true);
-  });
-
-  it("uses host with HTTPS by default and the configured site URL without a host", async () => {
-    mockedHeaders.mockResolvedValue(new Headers({ host: "direct.example.com" }));
-    const hostManifest = await manifest();
-    expect(hostManifest.id).toBe("https://direct.example.com/");
-
-    vi.stubEnv("NEXT_PUBLIC_SITE_URL", "https://configured.example.com/");
-    mockedHeaders.mockResolvedValue(new Headers());
-    const fallbackManifest = await manifest();
-    expect(fallbackManifest.id).toBe("https://configured.example.com/");
-    expect(fallbackManifest.related_applications?.[0].url).toBe(
-      "https://configured.example.com/manifest.webmanifest"
-    );
-  });
-
-  it("declares a French standalone app scoped to the site root", async () => {
-    mockedHeaders.mockResolvedValue(new Headers({ host: "example.com" }));
-    const appManifest = await manifest();
+  it("declares a French standalone app scoped to the site root", () => {
+    const appManifest = manifest();
 
     expect(appManifest.lang).toBe("fr");
     expect(appManifest.start_url).toBe("/");
@@ -77,9 +31,8 @@ describe("web app manifest", () => {
     expect(appManifest.background_color).toBe("#0C1513");
   });
 
-  it("references 192, 512 and maskable 512 icons", async () => {
-    mockedHeaders.mockResolvedValue(new Headers({ host: "example.com" }));
-    const appManifest = await manifest();
+  it("references 192, 512 and maskable 512 icons", () => {
+    const appManifest = manifest();
     const icons = appManifest.icons ?? [];
     expect(icons).toEqual(
       expect.arrayContaining([
