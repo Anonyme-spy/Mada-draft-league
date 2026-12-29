@@ -21,7 +21,7 @@ function ManualSteps({ title, steps }: { title: string; steps: readonly string[]
   );
 }
 
-export default function ApplicationPage() {
+export default function PwaPage() {
   return (
     <div className="space-y-6">
       <section className="rounded-2xl border border-outline-subtle bg-surface-card p-5 sm:p-6">

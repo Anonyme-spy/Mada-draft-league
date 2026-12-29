@@ -6,6 +6,7 @@ import { fr } from "@/lib/i18n/fr";
 import {
   captureInstallPrompt,
   clearInstallPrompt,
+  hasInstalledRelatedApps,
   isStandaloneWindow,
   resolveInstallState,
   takeInstallPrompt,
@@ -19,28 +20,49 @@ export function InstallAppPrompt() {
   const [hydrated, setHydrated] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const installingRef = useRef(false);
+  const installedRef = useRef(false);
+
+  function markInstalled() {
+    installedRef.current = true;
+    clearInstallPrompt(window);
+    setInstalled(true);
+    setPromptEvent(null);
+    setNotice(null);
+  }
 
   useEffect(() => {
+    let cancelled = false;
     const earlyPrompt = takeInstallPrompt(window);
-    if (isStandaloneWindow(window)) setInstalled(true);
-    if (earlyPrompt) setPromptEvent(earlyPrompt);
-    setHydrated(true);
+    if (isStandaloneWindow(window)) {
+      markInstalled();
+      setHydrated(true);
+    }
+    if (earlyPrompt && !installedRef.current) setPromptEvent(earlyPrompt);
+
+    // Keep the neutral SSR gate until the related-apps check settles so an
+    // installed PWA never flashes an install button in a regular browser tab.
+    async function detectInstalledPwa() {
+      const relatedInstalled = await hasInstalledRelatedApps(window.navigator);
+      if (cancelled) return;
+      if (relatedInstalled) markInstalled();
+      setHydrated(true);
+    }
+    void detectInstalledPwa();
 
     function handleBeforeInstallPrompt(event: Event) {
+      if (installedRef.current) return;
       setPromptEvent(captureInstallPrompt(window, event));
       setNotice(null);
     }
 
     function handleAppInstalled() {
-      clearInstallPrompt(window);
-      setInstalled(true);
-      setPromptEvent(null);
-      setNotice(null);
+      markInstalled();
     }
 
     window.addEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
     window.addEventListener("appinstalled", handleAppInstalled);
     return () => {
+      cancelled = true;
       window.removeEventListener("beforeinstallprompt", handleBeforeInstallPrompt);
       window.removeEventListener("appinstalled", handleAppInstalled);
     };
@@ -58,7 +80,7 @@ export function InstallAppPrompt() {
       await event.prompt();
       const { outcome } = await event.userChoice;
       if (outcome === "accepted") {
-        setInstalled(true);
+        markInstalled();
       } else {
         setNotice(fr.pwa.installCancelled);
       }

@@ -21,6 +21,7 @@ describe("web app manifest", () => {
 
   it("declares a French standalone app scoped to the site root", () => {
     expect(appManifest.lang).toBe("fr");
+    expect(appManifest.id).toBe("/");
     expect(appManifest.start_url).toBe("/");
     expect(appManifest.scope).toBe("/");
     expect(appManifest.display).toBe("standalone");
@@ -29,6 +30,13 @@ describe("web app manifest", () => {
     expect(appManifest.description).toBeTruthy();
     expect(appManifest.theme_color).toBe("#0C1513");
     expect(appManifest.background_color).toBe("#0C1513");
+  });
+
+  it("self-references the PWA in related_applications for installed detection", () => {
+    expect(appManifest.related_applications).toEqual([
+      { platform: "webapp", url: "/manifest.webmanifest", id: "/" },
+    ]);
+    expect(appManifest.prefer_related_applications).not.toBe(true);
   });
 
   it("references 192, 512 and maskable 512 icons", () => {
@@ -108,5 +116,16 @@ describe("service worker cache headers", () => {
     )?.value;
     expect(cacheControl).toContain("no-cache");
     expect(cacheControl).toContain("no-store");
+  });
+});
+
+describe("legacy /application redirect", () => {
+  it("permanently redirects /application to /pwa", async () => {
+    const rules = (await nextConfig.redirects?.()) ?? [];
+    expect(rules).toContainEqual({
+      source: "/application",
+      destination: "/pwa",
+      permanent: true,
+    });
   });
 });

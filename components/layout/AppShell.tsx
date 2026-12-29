@@ -22,6 +22,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { fr } from "@/lib/i18n/fr";
+import { PWA_PATH } from "@/lib/pwa/install";
 import type { SessionUser } from "@/lib/auth/session";
 import { HeaderAuthControl } from "@/components/auth/HeaderAuthControl";
 import { ThemeToggle } from "./ThemeToggle";
@@ -53,7 +54,7 @@ type MobileNavItem = { href: string; label: string; icon: LucideIcon };
 export function getMobileSecondaryNav(initialUser: SessionUser | null): MobileNavItem[] {
   return [
     ...SECONDARY_NAV,
-    { href: "/application", label: fr.nav.application, icon: Smartphone },
+    { href: PWA_PATH, label: fr.nav.pwa, icon: Smartphone },
     ...(initialUser
       ? [{ href: "/compte", label: fr.auth.account, icon: UserRound }]
       : []),
@@ -82,8 +83,8 @@ export function MobileSecondaryNavTile({
     </>
   );
 
-  // Full document load lets the guarded head script capture beforeinstallprompt on /application.
-  return item.href === "/application" ? (
+  // Full document load lets the guarded head script capture beforeinstallprompt on /pwa.
+  return item.href === PWA_PATH ? (
     <a
       href={item.href}
       onClick={onClick}

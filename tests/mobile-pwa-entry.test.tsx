@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/navigation", () => ({
-  usePathname: () => "/application",
+  usePathname: () => "/pwa",
 }));
 
 vi.mock("next/font/google", () => ({
@@ -21,7 +21,7 @@ vi.mock("@/components/layout/NavigationLink", () => ({
 }));
 
 import RootLayout from "@/app/layout";
-import ApplicationPage, { metadata } from "@/app/application/page";
+import PwaPage, { metadata } from "@/app/pwa/page";
 import {
   AppShell,
   getMobileSecondaryNav,
@@ -34,7 +34,9 @@ import {
   captureInstallPrompt,
   clearInstallPrompt,
   earlyInstallPromptScript,
+  hasInstalledRelatedApps,
   isStandaloneWindow,
+  PWA_PATH,
   resolveInstallState,
   takeInstallPrompt,
   type BeforeInstallPromptEvent,
@@ -54,7 +56,7 @@ function fakeWindow(matches: boolean, iosStandalone?: boolean) {
   } as unknown as Pick<Window, "matchMedia" | "navigator">;
 }
 
-describe("PWA standalone detection and install state", () => {
+describe("PWA standalone and installed-related-apps detection", () => {
   it("detects standalone display mode", () => {
     expect(isStandaloneWindow(fakeWindow(true))).toBe(true);
     expect(isStandaloneWindow(fakeWindow(true, false))).toBe(true);
@@ -69,6 +71,40 @@ describe("PWA standalone detection and install state", () => {
     expect(isStandaloneWindow(fakeWindow(false, false))).toBe(false);
   });
 
+  it("returns false when getInstalledRelatedApps is unsupported", async () => {
+    expect(await hasInstalledRelatedApps({})).toBe(false);
+  });
+
+  it("returns false when no related app is installed", async () => {
+    expect(
+      await hasInstalledRelatedApps({
+        getInstalledRelatedApps: vi.fn().mockResolvedValue([]),
+      })
+    ).toBe(false);
+    expect(
+      await hasInstalledRelatedApps({
+        getInstalledRelatedApps: vi.fn().mockResolvedValue(null),
+      })
+    ).toBe(false);
+  });
+
+  it("returns true when a related app is installed", async () => {
+    const getInstalledRelatedApps = vi.fn().mockResolvedValue([
+      { platform: "webapp", url: "https://mdg-draft-league.anonymespy.tech/manifest.webmanifest" },
+    ]);
+
+    expect(await hasInstalledRelatedApps({ getInstalledRelatedApps })).toBe(true);
+    expect(getInstalledRelatedApps).toHaveBeenCalledTimes(1);
+  });
+
+  it("returns false when the related-apps check rejects", async () => {
+    expect(
+      await hasInstalledRelatedApps({
+        getInstalledRelatedApps: vi.fn().mockRejectedValue(new Error("denied")),
+      })
+    ).toBe(false);
+  });
+
   it("prioritizes installed state, then install prompt, then manual instructions", () => {
     expect(resolveInstallState(true, true)).toBe("installed");
     expect(resolveInstallState(false, true)).toBe("installed");
@@ -77,14 +113,17 @@ describe("PWA standalone detection and install state", () => {
   });
 });
 
-describe("/application page", () => {
-  it("defines French metadata", () => {
+describe("/pwa page", () => {
+  it("defines French PWA metadata", () => {
     expect(metadata.title).toBe(fr.pwa.title);
     expect(metadata.description).toBe(fr.pwa.metaDescription);
+    expect(fr.pwa.title).toBe("Installer la PWA");
+    expect(fr.pwa.installedTitle).toBe("PWA déjà installée");
+    expect(fr.pwa.installButton).toBe("Installer la PWA");
   });
 
   it("renders the app icon, heading, install prompt and manual iOS/Android steps", () => {
-    const body = decodeHtml(renderToStaticMarkup(<ApplicationPage />));
+    const body = decodeHtml(renderToStaticMarkup(<PwaPage />));
 
     expect(body).toContain("icon-192.png");
     expect(body).toContain(`alt="${fr.brand.logoAlt}"`);
@@ -108,9 +147,9 @@ describe("/application page", () => {
     }
   });
 
-  it("renders a neutral initial state on SSR/first paint before hydration", () => {
+  it("renders a neutral initial state on SSR/first paint before hydration and detection", () => {
     const html = decodeHtml(renderToStaticMarkup(<InstallAppPrompt />));
-    const page = decodeHtml(renderToStaticMarkup(<ApplicationPage />));
+    const page = decodeHtml(renderToStaticMarkup(<PwaPage />));
 
     expect(html).toBe("");
     expect(html).not.toContain("<button");
@@ -152,7 +191,9 @@ describe("early beforeinstallprompt capture", () => {
     expect(host.__mdgInstallPrompt).toBeUndefined();
   });
 
-  it("captures early prompts only on /application", () => {
+  it("captures early prompts only on /pwa", () => {
+    expect(PWA_PATH).toBe("/pwa");
+
     function runEarlyScript(pathname: string) {
       const listeners: Record<string, ((event: Event) => void)[]> = {};
       const host = {
@@ -168,14 +209,14 @@ describe("early beforeinstallprompt capture", () => {
       return { listeners, host };
     }
 
-    const onApplication = runEarlyScript("/application");
+    const onPwa = runEarlyScript(PWA_PATH);
     const event = { preventDefault: vi.fn() } as unknown as Event;
-    expect(onApplication.listeners.beforeinstallprompt).toHaveLength(1);
-    onApplication.listeners.beforeinstallprompt[0](event);
+    expect(onPwa.listeners.beforeinstallprompt).toHaveLength(1);
+    onPwa.listeners.beforeinstallprompt[0](event);
     expect(event.preventDefault).toHaveBeenCalledTimes(1);
-    expect(onApplication.host.__mdgInstallPrompt).toBe(event);
+    expect(onPwa.host.__mdgInstallPrompt).toBe(event);
 
-    for (const pathname of ["/", "/classement", "/pronostics"]) {
+    for (const pathname of ["/application", "/", "/classement", "/pronostics"]) {
       const other = runEarlyScript(pathname);
       const otherEvent = { preventDefault: vi.fn() } as unknown as Event;
       expect(other.listeners.beforeinstallprompt).toBeUndefined();
@@ -193,33 +234,34 @@ describe("early beforeinstallprompt capture", () => {
 });
 
 describe("mobile Plus drawer navigation", () => {
-  it("adds the application tab only to the mobile secondary nav", () => {
+  it("adds the PWA tile only to the mobile secondary nav", () => {
     expect(getMobileSecondaryNav(null)).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ href: "/application", label: fr.nav.application }),
+        expect.objectContaining({ href: PWA_PATH, label: fr.nav.pwa, icon: expect.anything() }),
       ])
     );
     expect(getMobileSecondaryNav({ id: "u1" } as never)).toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ href: "/application", label: fr.nav.application }),
+        expect.objectContaining({ href: PWA_PATH, label: fr.nav.pwa }),
         expect.objectContaining({ href: "/compte" }),
       ])
     );
-    expect(SECONDARY_NAV.some((item) => item.href === "/application")).toBe(false);
+    expect(fr.nav.pwa).toBe("PWA");
+    expect(SECONDARY_NAV.some((item) => item.href === PWA_PATH)).toBe(false);
   });
 
-  it("highlights the Plus trigger on /application without a desktop nav entry", () => {
+  it("highlights the Plus trigger on /pwa without a desktop nav entry", () => {
     const html = decodeHtml(renderToStaticMarkup(<AppShell><p>Contenu</p></AppShell>));
     const desktopNav = html.slice(html.indexOf('aria-label="Navigation principale"'), html.indexOf("</nav>"));
 
-    expect(desktopNav).not.toContain("/application");
-    expect(html).not.toContain('href="/application"');
+    expect(desktopNav).not.toContain(PWA_PATH);
+    expect(html).not.toContain('href="/pwa"');
     const plusButton = html.match(/<button[^>]*aria-haspopup="dialog"[^>]*>/)?.[0];
     expect(plusButton).toContain("text-on-primary-container");
   });
 
-  it("uses a full document navigation for /application so the head capture script runs", () => {
-    const item = getMobileSecondaryNav(null).find((entry) => entry.href === "/application");
+  it("uses a full document navigation for /pwa so the head capture script runs", () => {
+    const item = getMobileSecondaryNav(null).find((entry) => entry.href === PWA_PATH);
     expect(item).toBeDefined();
     const html = decodeHtml(
       renderToStaticMarkup(
@@ -227,7 +269,8 @@ describe("mobile Plus drawer navigation", () => {
       )
     );
 
-    expect(html).toContain('href="/application"');
+    expect(html).toContain('href="/pwa"');
+    expect(html).toContain("PWA");
     expect(html).toContain('aria-current="page"');
     expect(html).toContain("text-on-primary-container");
     expect(html).not.toContain("data-client-link");

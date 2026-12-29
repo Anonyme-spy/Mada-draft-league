@@ -10,7 +10,7 @@ const PUBLIC_PAGE_ROUTES = [
   "matchs",
   "coachs",
   "pronostics",
-  "application",
+  "pwa",
   "draft",
   "pokemon",
   "transactions",

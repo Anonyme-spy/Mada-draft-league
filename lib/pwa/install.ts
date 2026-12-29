@@ -5,15 +5,32 @@ export interface BeforeInstallPromptEvent extends Event {
 
 export type InstallState = "prompt" | "installed" | "manual";
 
+export const PWA_PATH = "/pwa";
+
 declare global {
   interface Window {
     __mdgInstallPrompt?: BeforeInstallPromptEvent;
+  }
+  interface Navigator {
+    // Not yet in lib.dom.d.ts; supported on Chrome Android 84+ and desktop Chrome 140+.
+    getInstalledRelatedApps?: () => Promise<readonly unknown[]>;
   }
 }
 
 // Runs in <head> before hydration so Chrome's early beforeinstallprompt is not lost,
 // without suppressing the native install nudge on pages without the install button.
-export const earlyInstallPromptScript = `try{if(location.pathname==="/application"){window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__mdgInstallPrompt=e;})}}catch(e){}`;
+export const earlyInstallPromptScript = `try{if(location.pathname==="${PWA_PATH}"){window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__mdgInstallPrompt=e;})}}catch(e){}`;
+
+export async function hasInstalledRelatedApps(
+  nav: Pick<Navigator, "getInstalledRelatedApps">
+): Promise<boolean> {
+  try {
+    const apps = await nav.getInstalledRelatedApps?.();
+    return Array.isArray(apps) && apps.length > 0;
+  } catch {
+    return false;
+  }
+}
 
 type PromptHost = Pick<Window, "__mdgInstallPrompt">;
 
