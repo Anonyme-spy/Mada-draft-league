@@ -27,6 +27,7 @@ export const fr = {
     closeMenu: "Fermer le menu",
     mainNavLabel: "Navigation principale",
     mobileNavLabel: "Navigation mobile",
+    skipToContent: "Aller au contenu principal",
     backHome: "Retour à l'accueil",
   },
   auth: {

@@ -55,7 +55,7 @@ export function CoachLinkRequestForm({
           value={coachId}
           onChange={(e) => setCoachId(e.target.value)}
           required
-          className="w-full rounded-xl border border-outline-subtle bg-surface-elevated px-3.5 py-2.5 text-sm text-on-background transition-colors focus:border-on-primary-container/70 focus:outline-none focus:ring-2 focus:ring-on-primary-container/20"
+          className="w-full rounded-xl border border-outline-subtle bg-surface-elevated px-3.5 py-2.5 text-sm text-on-background transition-colors focus:border-primary"
         >
           <option value="">—</option>
           {coaches.map((coach) => (

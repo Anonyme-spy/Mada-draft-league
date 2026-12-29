@@ -132,6 +132,13 @@ export function AppShell({
 
   return (
     <div className="flex min-h-dvh flex-col bg-background text-on-background">
+      <a
+        href="#main-content"
+        inert={moreOpen}
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-on-primary"
+      >
+        {fr.nav.skipToContent}
+      </a>
       <Suspense fallback={null}>
         <NavigationProgress />
       </Suspense>
@@ -186,7 +193,12 @@ export function AppShell({
       </header>
 
       {/* Main Content */}
-      <main inert={moreOpen} className="mx-auto w-full max-w-[1240px] flex-1 px-4 pb-24 pt-5 lg:px-8 lg:pb-12 lg:pt-8">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        inert={moreOpen}
+        className="mx-auto w-full max-w-[1240px] flex-1 scroll-mt-20 px-4 pb-24 pt-5 outline-none lg:px-8 lg:pb-12 lg:pt-8"
+      >
         {children}
       </main>
 

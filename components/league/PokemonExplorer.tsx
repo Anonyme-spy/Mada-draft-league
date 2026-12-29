@@ -144,7 +144,15 @@ export function PokemonExplorer({ items }: { items: DraftedPokemonItem[] }) {
                       {idx + 1}
                     </td>
                     <td className="px-3 py-2.5">
-                      <div className="flex items-center gap-2.5">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedPokemon(item);
+                        }}
+                        aria-label={`Voir la fiche de ${item.pokemon}`}
+                        className="flex items-center gap-2.5 rounded-lg text-left"
+                      >
                         <PokemonSprite
                           spriteId={item.spriteId}
                           name={item.pokemon}
@@ -154,7 +162,7 @@ export function PokemonExplorer({ items }: { items: DraftedPokemonItem[] }) {
                         <span className="font-display font-semibold text-on-surface">
                           {item.pokemon}
                         </span>
-                      </div>
+                      </button>
                     </td>
                     <td className="px-3 py-2.5">
                       <Link
@@ -189,19 +197,27 @@ export function PokemonExplorer({ items }: { items: DraftedPokemonItem[] }) {
             {fr.pokemon.draftedListTitle} ({filtered.length})
           </h2>
           <div className="relative w-full sm:w-72">
-            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-muted" />
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-on-surface-muted"
+              aria-hidden="true"
+            />
             <input
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
+              aria-label={fr.pokemon.searchPlaceholder}
               placeholder={fr.pokemon.searchPlaceholder}
-              className="w-full rounded-xl border border-outline-subtle bg-surface-card py-2 pl-9 pr-3 text-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none"
+              className="w-full rounded-xl border border-outline-subtle bg-surface-card py-2 pl-9 pr-3 text-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary"
             />
           </div>
         </div>
 
         {/* Palier filter */}
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div
+          role="group"
+          aria-label="Filtrer par palier"
+          className="flex flex-wrap items-center gap-1.5"
+        >
           <span className="mr-1 text-xs font-semibold uppercase tracking-wider text-on-surface-muted">
             Palier :
           </span>
@@ -210,6 +226,7 @@ export function PokemonExplorer({ items }: { items: DraftedPokemonItem[] }) {
               key={tier.id}
               type="button"
               onClick={() => setSelectedTier(tier.id)}
+              aria-pressed={selectedTier === tier.id}
               className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                 selectedTier === tier.id
                   ? "bg-primary text-on-primary"
@@ -222,10 +239,11 @@ export function PokemonExplorer({ items }: { items: DraftedPokemonItem[] }) {
         </div>
 
         {/* Type filter */}
-        <div className="flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Filtrer par type" className="flex flex-wrap gap-1.5">
           <button
             type="button"
             onClick={() => setSelectedType("ALL")}
+            aria-pressed={selectedType === "ALL"}
             className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
               selectedType === "ALL"
                 ? "bg-primary text-on-primary"
@@ -239,6 +257,7 @@ export function PokemonExplorer({ items }: { items: DraftedPokemonItem[] }) {
               key={type}
               type="button"
               onClick={() => setSelectedType(type)}
+              aria-pressed={selectedType === type}
               className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
                 selectedType === type
                   ? "bg-primary text-on-primary"
@@ -350,6 +369,7 @@ export function PokemonExplorer({ items }: { items: DraftedPokemonItem[] }) {
 
               <button
                 type="button"
+                autoFocus
                 onClick={() => setSelectedPokemon(null)}
                 aria-label="Fermer la fiche détaillée"
                 className="rounded-lg border border-outline-subtle bg-surface-elevated p-1.5 text-on-surface-muted hover:text-on-surface"

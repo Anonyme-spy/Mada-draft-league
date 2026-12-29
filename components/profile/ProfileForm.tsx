@@ -121,7 +121,7 @@ export function ProfileForm({
   }
 
   const inputClass =
-    "w-full rounded-xl border border-outline-subtle bg-surface-elevated px-3.5 py-2.5 text-sm text-on-background placeholder:text-on-surface-muted/60 transition-colors focus:border-on-primary-container/70 focus:outline-none focus:ring-2 focus:ring-on-primary-container/20";
+    "w-full rounded-xl border border-outline-subtle bg-surface-elevated px-3.5 py-2.5 text-sm text-on-background placeholder:text-on-surface-muted transition-colors focus:border-primary";
   const labelClass =
     "block text-xs font-semibold uppercase tracking-wider text-on-surface-muted";
   const counterClass = "text-[11px] tabular-nums text-on-surface-muted";
@@ -325,9 +325,10 @@ export function ProfileForm({
               }}
               maxLength={SHOWDOWN_USERNAME_MAX}
               placeholder={fr.account.showdownUsernamePlaceholder}
+              aria-describedby="profile-showdown-hint"
               className={inputClass}
             />
-            <p className="text-xs text-on-surface-muted">
+            <p id="profile-showdown-hint" className="text-xs text-on-surface-muted">
               {fr.account.showdownUsernameHint}
             </p>
           </div>

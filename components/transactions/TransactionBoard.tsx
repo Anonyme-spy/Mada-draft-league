@@ -131,7 +131,7 @@ export function TransactionBoard({
       {/* Toolbar: Filter tabs + Propose button */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
-          role="tablist"
+          role="group"
           aria-label="Filtrer les transactions"
           className="flex flex-wrap items-center gap-1.5"
         >
@@ -147,8 +147,7 @@ export function TransactionBoard({
               <button
                 key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={active}
+                aria-pressed={active}
                 onClick={() => setFilter(tab.id)}
                 className={`rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors ${
                   active
@@ -170,6 +169,8 @@ export function TransactionBoard({
               setError(null);
               setSuccess(false);
             }}
+            aria-expanded={formOpen}
+            aria-controls="transaction-proposal-form"
             className="inline-flex items-center gap-1.5 rounded-xl bg-primary px-3.5 py-2 text-xs font-bold text-on-primary transition-colors"
           >
             {formOpen ? (
@@ -199,6 +200,7 @@ export function TransactionBoard({
       {/* Proposal form for approved coaches */}
       {approvedCoachId !== null && formOpen && (
         <form
+          id="transaction-proposal-form"
           onSubmit={handleSubmit}
           className="space-y-4 rounded-2xl border border-outline-subtle bg-surface-card p-5"
         >
@@ -215,10 +217,17 @@ export function TransactionBoard({
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">
-              <label className="block text-xs font-semibold uppercase tracking-wider text-on-surface-muted">
+              <span
+                id="tx-type-label"
+                className="block text-xs font-semibold uppercase tracking-wider text-on-surface-muted"
+              >
                 Type de mouvement
-              </label>
-              <div className="grid grid-cols-2 gap-2">
+              </span>
+              <div
+                role="group"
+                aria-labelledby="tx-type-label"
+                className="grid grid-cols-2 gap-2"
+              >
                 {(
                   [
                     { id: "free_agency", label: "Free Agency" },
@@ -229,6 +238,7 @@ export function TransactionBoard({
                     key={opt.id}
                     type="button"
                     onClick={() => setTxType(opt.id)}
+                    aria-pressed={txType === opt.id}
                     className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
                       txType === opt.id
                         ? "border-on-primary-container/60 bg-primary/20 text-on-primary-container"
@@ -256,7 +266,7 @@ export function TransactionBoard({
                 value={pokemonOut}
                 onChange={(e) => setPokemonOut(e.target.value)}
                 placeholder="Ex. Gardevoir"
-                className="w-full rounded-xl border border-outline-subtle bg-surface-muted px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none"
+                className="w-full rounded-xl border border-outline-subtle bg-surface-muted px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary"
               />
             </div>
 
@@ -275,7 +285,7 @@ export function TransactionBoard({
                 value={pokemonIn}
                 onChange={(e) => setPokemonIn(e.target.value)}
                 placeholder="Ex. Kingambit"
-                className="w-full rounded-xl border border-outline-subtle bg-surface-muted px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none"
+                className="w-full rounded-xl border border-outline-subtle bg-surface-muted px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary"
               />
             </div>
 
@@ -292,7 +302,7 @@ export function TransactionBoard({
                   required
                   value={otherCoachId}
                   onChange={(e) => setOtherCoachId(e.target.value)}
-                  className="w-full rounded-xl border border-outline-subtle bg-surface-muted px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none"
+                  className="w-full rounded-xl border border-outline-subtle bg-surface-muted px-3 py-2 text-sm text-on-surface focus:border-primary"
                 >
                   <option value="">Sélectionner un coach…</option>
                   {otherCoaches.map((c) => (
@@ -318,7 +328,7 @@ export function TransactionBoard({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Précisions sur les points ou l'accord entre coachs…"
-                className="w-full rounded-xl border border-outline-subtle bg-surface-muted px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary focus:outline-none"
+                className="w-full rounded-xl border border-outline-subtle bg-surface-muted px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-muted focus:border-primary"
               />
             </div>
           </div>
