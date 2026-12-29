@@ -50,7 +50,7 @@ export default async function CoachOgImage({
                 fontWeight: 800,
               }}
             >
-              Rang #{standing.rank}
+              {`Rang #${standing.rank}`}
             </div>
           )}
         </div>
@@ -60,17 +60,17 @@ export default async function CoachOgImage({
             {coach?.teamName ?? "Équipe MDG"}
           </div>
           <div style={{ fontSize: "30px", color: "#A5AAC3" }}>
-            Coach : {coach?.name ?? "Inconnu"}
+            {`Coach : ${coach?.name ?? "Inconnu"}`}
           </div>
         </div>
 
         <div style={{ display: "flex", gap: "36px", fontSize: "26px" }}>
           <span style={{ color: "#E9EAFF", fontWeight: 700 }}>
-            Bilan : {standing ? `${standing.wins}V - ${standing.losses}D` : "0V - 0D"}
+            {`Bilan : ${standing ? `${standing.wins}V - ${standing.losses}D` : "0V - 0D"}`}
           </span>
           {mega && (
             <span style={{ color: "#B498E9", fontWeight: 700 }}>
-              Méga Capitaine : {mega.pokemon.displayName}
+              {`Méga Capitaine : ${mega.pokemon.displayName}`}
             </span>
           )}
         </div>

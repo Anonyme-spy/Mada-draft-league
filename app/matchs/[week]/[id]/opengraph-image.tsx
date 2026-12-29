@@ -37,7 +37,7 @@ export default async function MatchOgImage({
         }}
       >
         <div style={{ fontSize: "24px", color: "#B498E9", fontWeight: 700 }}>
-          MDG DRAFT LEAGUE • SAISON 3 • SEMAINE {week}
+          {`MDG DRAFT LEAGUE • SAISON 3 • SEMAINE ${week}`}
         </div>
 
         <div

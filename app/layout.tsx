@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed, IBM_Plex_Mono } from "next/font/google";
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
 import { AppShell } from "@/components/layout/AppShell";
+import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
 
 const barlow = Barlow({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-barlow" });
@@ -12,9 +13,7 @@ const plex = IBM_Plex_Mono({ subsets: ["latin"], weight: ["500", "600"], variabl
 const themeScript = `try{if(localStorage.getItem("mdg-theme")==="light")document.documentElement.dataset.theme="light"}catch(e){}`;
 
 export const metadata: Metadata = {
-  metadataBase: new URL(
-    process.env.NEXT_PUBLIC_SITE_URL || "https://mdg-draft-league.anonymespy.tech"
-  ),
+  metadataBase: new URL(getSiteUrl()),
   title: {
     default: "MDG Draft League — Saison 3",
     template: "%s — MDG Draft League",
@@ -45,12 +44,18 @@ export const metadata: Metadata = {
     // Older iOS Safari only honours the legacy apple-prefixed capability tag.
     "apple-mobile-web-app-capable": "yes",
   },
+  alternates: {
+    canonical: "./",
+  },
   openGraph: {
     title: "MDG Draft League — Saison 3",
     description:
       "Ligue compétitive Pokémon de Madagascar — Classement, Matchs, Coachs et Stats.",
     type: "website",
     locale: "fr_FR",
+  },
+  twitter: {
+    card: "summary_large_image",
   },
 };
 
