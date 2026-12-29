@@ -23,6 +23,7 @@ export const fr = {
     joinDiscord: "Rejoindre le Discord",
     discord: "Discord",
     predictions: "Pronostics",
+    application: "Application",
     exploreLigue: "Explorer la ligue",
     closeMenu: "Fermer le menu",
     mainNavLabel: "Navigation principale",
@@ -622,6 +623,34 @@ export const fr = {
         },
       ],
     },
+  },
+  pwa: {
+    title: "Installer l'application",
+    metaDescription:
+      "Installez MDG Draft League sur votre téléphone pour un accès rapide au classement, aux matchs et aux pronostics.",
+    subtitle:
+      "Ajoutez MDG Draft League à l'écran d'accueil de votre téléphone pour ouvrir la ligue en un geste.",
+    installedTitle: "Application déjà installée",
+    installedBody:
+      "MDG Draft League est installée sur cet appareil. Retrouvez son icône sur votre écran d'accueil.",
+    installButton: "Installer l'application",
+    installCancelled: "Installation annulée. Vous pouvez réessayer ou suivre les étapes ci-dessous.",
+    installError: "L'installation n'a pas pu démarrer. Suivez les étapes manuelles ci-dessous.",
+    manualTitle: "Installer manuellement",
+    manualHint:
+      "Le bouton d'installation n'est pas disponible dans ce navigateur. Suivez les étapes manuelles ci-dessous.",
+    iosTitle: "iPhone / iPad (Safari)",
+    iosSteps: [
+      "Touchez le bouton Partager en bas de l'écran Safari.",
+      "Choisissez « Sur l'écran d'accueil ».",
+      "Confirmez avec « Ajouter » en haut à droite.",
+    ],
+    androidTitle: "Android (Chrome)",
+    androidSteps: [
+      "Touchez le menu ⋮ en haut à droite de Chrome.",
+      "Choisissez « Installer l'application » ou « Ajouter à l'écran d'accueil ».",
+      "Confirmez l'installation.",
+    ],
   },
   footer: {
     disclaimer:

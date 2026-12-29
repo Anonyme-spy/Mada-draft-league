@@ -12,6 +12,7 @@ import {
   Home,
   LayoutGrid,
   Menu,
+  Smartphone,
   Sparkles,
   Target,
   Trophy,
@@ -38,13 +39,23 @@ const PRIMARY_NAV = [
   { href: "/coachs", label: fr.nav.coaches, icon: Users },
 ];
 
-const SECONDARY_NAV = [
+export const SECONDARY_NAV = [
   { href: "/pronostics", label: fr.nav.predictions, icon: Target },
   { href: "/pokemon", label: fr.nav.pokemon, icon: Sparkles },
   { href: "/draft", label: fr.nav.draft, icon: LayoutGrid },
   { href: "/transactions", label: fr.nav.transactions, icon: ArrowLeftRight },
   { href: "/regles", label: fr.nav.rules, icon: BookOpen },
 ];
+
+export function getMobileSecondaryNav(initialUser: SessionUser | null) {
+  return [
+    ...SECONDARY_NAV,
+    { href: "/application", label: fr.nav.application, icon: Smartphone },
+    ...(initialUser
+      ? [{ href: "/compte", label: fr.auth.account, icon: UserRound }]
+      : []),
+  ];
+}
 
 function MdgCrest() {
   return (
@@ -74,9 +85,7 @@ export function AppShell({
   const morePanelRef = useRef<HTMLDivElement>(null);
   const restoreFocusRef = useRef(false);
   const desktopNav = [...PRIMARY_NAV, ...SECONDARY_NAV];
-  const mobileSecondaryNav = initialUser
-    ? [...SECONDARY_NAV, { href: "/compte", label: fr.auth.account, icon: UserRound }]
-    : SECONDARY_NAV;
+  const mobileSecondaryNav = getMobileSecondaryNav(initialUser);
 
   const isActive = (href: string) =>
     href === "/" ? pathname === "/" : pathname.startsWith(href);
