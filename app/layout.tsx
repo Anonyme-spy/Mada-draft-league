@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed, IBM_Plex_Mono } from "next/font/google";
+import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
 import { AppShell } from "@/components/layout/AppShell";
 import "./globals.css";
 
@@ -20,7 +21,30 @@ export const metadata: Metadata = {
   },
   description:
     "Plateforme officielle de la MDG Draft League (Madagascar) : classement en direct, calendrier des matchs, effectifs des 14 coachs, statistiques Pokémon et Free Agency.",
-  icons: { icon: "/favicon.png" },
+  icons: {
+    icon: [
+      { url: "/favicon.png", sizes: "64x64", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+    ],
+    apple: [
+      {
+        url: "/icons/apple-touch-icon.png",
+        sizes: "180x180",
+        type: "image/png",
+      },
+    ],
+  },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: {
+    capable: true,
+    title: "MDG Draft League",
+    statusBarStyle: "black",
+  },
+  other: {
+    // Older iOS Safari only honours the legacy apple-prefixed capability tag.
+    "apple-mobile-web-app-capable": "yes",
+  },
   openGraph: {
     title: "MDG Draft League — Saison 3",
     description:
@@ -52,6 +76,7 @@ export default function RootLayout({
       </head>
       <body className="min-h-dvh bg-background text-on-background antialiased">
         <AppShell>{children}</AppShell>
+        <ServiceWorkerRegistration />
       </body>
     </html>
   );
