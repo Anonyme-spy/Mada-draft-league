@@ -11,8 +11,9 @@ declare global {
   }
 }
 
-// Runs in <head> before hydration so Chrome's early beforeinstallprompt is not lost.
-export const earlyInstallPromptScript = `try{window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__mdgInstallPrompt=e;})}catch(e){}`;
+// Runs in <head> before hydration so Chrome's early beforeinstallprompt is not lost,
+// without suppressing the native install nudge on pages without the install button.
+export const earlyInstallPromptScript = `try{if(location.pathname==="/application"){window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__mdgInstallPrompt=e;})}}catch(e){}`;
 
 type PromptHost = Pick<Window, "__mdgInstallPrompt">;
 

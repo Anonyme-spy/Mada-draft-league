@@ -1,3 +1,4 @@
+import { runInNewContext } from "node:vm";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
@@ -138,10 +139,36 @@ describe("early beforeinstallprompt capture", () => {
     expect(host.__mdgInstallPrompt).toBeUndefined();
   });
 
-  it("defines a pre-hydration listener that prevents the default and defers the event", () => {
-    expect(earlyInstallPromptScript).toContain('addEventListener("beforeinstallprompt"');
-    expect(earlyInstallPromptScript).toContain("e.preventDefault()");
-    expect(earlyInstallPromptScript).toContain("window.__mdgInstallPrompt=e");
+  it("captures early prompts only on /application", () => {
+    function runEarlyScript(pathname: string) {
+      const listeners: Record<string, ((event: Event) => void)[]> = {};
+      const host = {
+        __mdgInstallPrompt: undefined as BeforeInstallPromptEvent | undefined,
+        addEventListener: (type: string, fn: (event: Event) => void) => {
+          (listeners[type] ??= []).push(fn);
+        },
+      };
+      runInNewContext(earlyInstallPromptScript, {
+        location: { pathname },
+        window: host,
+      });
+      return { listeners, host };
+    }
+
+    const onApplication = runEarlyScript("/application");
+    const event = { preventDefault: vi.fn() } as unknown as Event;
+    expect(onApplication.listeners.beforeinstallprompt).toHaveLength(1);
+    onApplication.listeners.beforeinstallprompt[0](event);
+    expect(event.preventDefault).toHaveBeenCalledTimes(1);
+    expect(onApplication.host.__mdgInstallPrompt).toBe(event);
+
+    for (const pathname of ["/", "/classement", "/pronostics"]) {
+      const other = runEarlyScript(pathname);
+      const otherEvent = { preventDefault: vi.fn() } as unknown as Event;
+      expect(other.listeners.beforeinstallprompt).toBeUndefined();
+      expect(other.host.__mdgInstallPrompt).toBeUndefined();
+      expect(otherEvent.preventDefault).not.toHaveBeenCalled();
+    }
   });
 
   it("injects the early-capture script in the root layout head", () => {
