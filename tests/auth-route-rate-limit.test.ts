@@ -123,6 +123,42 @@ describe("/api/auth/[...path] rate limiting", () => {
     expect(denied.headers.has("retry-after")).toBe(true);
   });
 
+  it("uses the decoded route param, not the encoded URL, to classify auth attempts", async () => {
+    for (let i = 0; i < AUTH_ATTEMPT_LIMIT; i++) {
+      const res = await POST(
+        authRequest("%73ign-in/email", "203.0.113.10"),
+        routeContext("sign-in/email")
+      );
+      expect(res.status).toBe(200);
+    }
+
+    const denied = await POST(
+      authRequest("%73ign-in/email", "203.0.113.10"),
+      routeContext("sign-in/email")
+    );
+    expect(denied.status).toBe(429);
+    expect(Number(denied.headers.get("retry-after"))).toBeGreaterThan(0);
+    expect(mocks.post).toHaveBeenCalledTimes(AUTH_ATTEMPT_LIMIT);
+  });
+
+  it("treats non-GET requests to unlisted auth endpoints as attempts", async () => {
+    for (let i = 0; i < AUTH_ATTEMPT_LIMIT; i++) {
+      const res = await POST(
+        authRequest("change-password", "203.0.113.10"),
+        routeContext("change-password")
+      );
+      expect(res.status).toBe(200);
+    }
+
+    const denied = await POST(
+      authRequest("change-password", "203.0.113.10"),
+      routeContext("change-password")
+    );
+    expect(denied.status).toBe(429);
+    expect(denied.headers.get("retry-after")).toBeTruthy();
+    expect(mocks.post).toHaveBeenCalledTimes(AUTH_ATTEMPT_LIMIT);
+  });
+
   it("fails open when the rate limit table does not exist", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     mocks.query.mockRejectedValue(

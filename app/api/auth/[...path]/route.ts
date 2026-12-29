@@ -7,14 +7,23 @@ import {
   RATE_LIMIT_WINDOW_MS,
 } from "@/lib/security/rate-limit";
 
-const AUTH_ATTEMPT_PREFIXES = new Set([
-  "sign-in",
-  "sign-up",
-  "link-social",
-  "unlink-account",
-  "callback",
-  "sign-out",
+// Only these GET endpoints are read-only; every other auth request uses the
+// stricter attempt bucket.
+const AUTH_READ_PREFIXES = new Set([
+  "get-session",
+  "list-sessions",
+  "list-accounts",
+  "ok",
+  "jwks",
 ]);
+
+function normalizeSegment(segment: string): string {
+  try {
+    return decodeURIComponent(segment);
+  } catch {
+    return segment;
+  }
+}
 
 type AuthHandler = (
   request: Request,
@@ -25,14 +34,15 @@ const handlers = auth.handler();
 
 function withRateLimit(handler: AuthHandler): AuthHandler {
   return async (request, context) => {
-    const firstSegment =
-      new URL(request.url).pathname.replace(/^\/api\/auth\//, "").split("/")[0] ??
-      "";
-    const isAttempt = AUTH_ATTEMPT_PREFIXES.has(firstSegment);
+    const { path } = await context.params;
+    const firstSegment = normalizeSegment(path?.[0] ?? "");
+    const isRead =
+      request.method.toUpperCase() === "GET" &&
+      AUTH_READ_PREFIXES.has(firstSegment);
     const result = await checkRateLimit({
-      scope: isAttempt ? "auth-attempt" : "auth-read",
+      scope: isRead ? "auth-read" : "auth-attempt",
       key: `ip:${getClientIp(request.headers)}`,
-      limit: isAttempt ? AUTH_ATTEMPT_LIMIT : AUTH_READ_LIMIT,
+      limit: isRead ? AUTH_READ_LIMIT : AUTH_ATTEMPT_LIMIT,
       windowMs: RATE_LIMIT_WINDOW_MS,
     });
     if (!result.allowed) {
