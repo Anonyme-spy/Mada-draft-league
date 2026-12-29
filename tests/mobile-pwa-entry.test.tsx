@@ -5,11 +5,26 @@ vi.mock("next/navigation", () => ({
   usePathname: () => "/application",
 }));
 
+vi.mock("next/font/google", () => ({
+  Barlow: () => ({ variable: "--font-barlow" }),
+  Barlow_Condensed: () => ({ variable: "--font-barlow-condensed" }),
+  IBM_Plex_Mono: () => ({ variable: "--font-plex-mono" }),
+}));
+
+import RootLayout from "@/app/layout";
 import ApplicationPage, { metadata } from "@/app/application/page";
 import { AppShell, getMobileSecondaryNav, SECONDARY_NAV } from "@/components/layout/AppShell";
 import { InstallAppPrompt } from "@/components/pwa/InstallAppPrompt";
 import { fr } from "@/lib/i18n/fr";
-import { isStandaloneWindow, resolveInstallState } from "@/lib/pwa/install";
+import {
+  captureInstallPrompt,
+  clearInstallPrompt,
+  earlyInstallPromptScript,
+  isStandaloneWindow,
+  resolveInstallState,
+  takeInstallPrompt,
+  type BeforeInstallPromptEvent,
+} from "@/lib/pwa/install";
 
 function decodeHtml(html: string) {
   return html
@@ -79,11 +94,61 @@ describe("/application page", () => {
     }
   });
 
-  it("renders an accessible install button only when the browser offers a prompt", () => {
+  it("renders a neutral initial state on SSR/first paint before hydration", () => {
     const html = decodeHtml(renderToStaticMarkup(<InstallAppPrompt />));
+    const page = decodeHtml(renderToStaticMarkup(<ApplicationPage />));
 
+    expect(html).toBe("");
     expect(html).not.toContain("<button");
-    expect(html).toContain(fr.pwa.manualHint);
+    expect(html).not.toContain(fr.pwa.manualHint);
+    expect(page).not.toContain(fr.pwa.manualHint);
+  });
+});
+
+describe("early beforeinstallprompt capture", () => {
+  it("prevents the default prompt and stores the event on the host", () => {
+    const preventDefault = vi.fn();
+    const host: { __mdgInstallPrompt?: BeforeInstallPromptEvent } = {};
+    const event = { preventDefault } as unknown as Event;
+
+    const captured = captureInstallPrompt(host, event);
+
+    expect(preventDefault).toHaveBeenCalledTimes(1);
+    expect(host.__mdgInstallPrompt).toBe(captured);
+    expect(captured).toBe(event);
+  });
+
+  it("takes and clears a deferred event exactly once", () => {
+    const host: { __mdgInstallPrompt?: BeforeInstallPromptEvent } = {};
+    const event = { prompt: vi.fn() } as unknown as BeforeInstallPromptEvent;
+    host.__mdgInstallPrompt = event;
+
+    expect(takeInstallPrompt(host)).toBe(event);
+    expect(host.__mdgInstallPrompt).toBeUndefined();
+    expect(takeInstallPrompt(host)).toBeNull();
+  });
+
+  it("clears stale deferred events", () => {
+    const host: { __mdgInstallPrompt?: BeforeInstallPromptEvent } = {
+      __mdgInstallPrompt: { prompt: vi.fn() } as unknown as BeforeInstallPromptEvent,
+    };
+
+    clearInstallPrompt(host);
+
+    expect(host.__mdgInstallPrompt).toBeUndefined();
+  });
+
+  it("defines a pre-hydration listener that prevents the default and defers the event", () => {
+    expect(earlyInstallPromptScript).toContain('addEventListener("beforeinstallprompt"');
+    expect(earlyInstallPromptScript).toContain("e.preventDefault()");
+    expect(earlyInstallPromptScript).toContain("window.__mdgInstallPrompt=e");
+  });
+
+  it("injects the early-capture script in the root layout head", () => {
+    const html = decodeHtml(renderToStaticMarkup(<RootLayout><p>Contenu</p></RootLayout>));
+
+    expect(html).toContain(earlyInstallPromptScript);
+    expect(html.indexOf(earlyInstallPromptScript)).toBeLessThan(html.indexOf("<body"));
   });
 });
 

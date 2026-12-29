@@ -1,11 +1,14 @@
 "use client";
 
 import { CheckCircle2, Download } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fr } from "@/lib/i18n/fr";
 import {
+  captureInstallPrompt,
+  clearInstallPrompt,
   isStandaloneWindow,
   resolveInstallState,
+  takeInstallPrompt,
   type BeforeInstallPromptEvent,
 } from "@/lib/pwa/install";
 
@@ -13,18 +16,23 @@ export function InstallAppPrompt() {
   const [promptEvent, setPromptEvent] = useState<BeforeInstallPromptEvent | null>(null);
   const [installed, setInstalled] = useState(false);
   const [installing, setInstalling] = useState(false);
+  const [hydrated, setHydrated] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const installingRef = useRef(false);
 
   useEffect(() => {
+    const earlyPrompt = takeInstallPrompt(window);
     if (isStandaloneWindow(window)) setInstalled(true);
+    if (earlyPrompt) setPromptEvent(earlyPrompt);
+    setHydrated(true);
 
     function handleBeforeInstallPrompt(event: Event) {
-      event.preventDefault();
-      setPromptEvent(event as BeforeInstallPromptEvent);
+      setPromptEvent(captureInstallPrompt(window, event));
       setNotice(null);
     }
 
     function handleAppInstalled() {
+      clearInstallPrompt(window);
       setInstalled(true);
       setPromptEvent(null);
       setNotice(null);
@@ -39,12 +47,16 @@ export function InstallAppPrompt() {
   }, []);
 
   async function handleInstall() {
-    if (!promptEvent) return;
+    if (!promptEvent || installingRef.current) return;
+    installingRef.current = true;
+    const event = promptEvent;
+    setPromptEvent(null);
+    clearInstallPrompt(window);
     setInstalling(true);
     setNotice(null);
     try {
-      await promptEvent.prompt();
-      const { outcome } = await promptEvent.userChoice;
+      await event.prompt();
+      const { outcome } = await event.userChoice;
       if (outcome === "accepted") {
         setInstalled(true);
       } else {
@@ -53,10 +65,13 @@ export function InstallAppPrompt() {
     } catch {
       setNotice(fr.pwa.installError);
     } finally {
-      setPromptEvent(null);
+      installingRef.current = false;
       setInstalling(false);
     }
   }
+
+  // Avoid a false-negative hint on SSR/first paint before browser state is known.
+  if (!hydrated) return null;
 
   const state = resolveInstallState(Boolean(promptEvent), installed);
 

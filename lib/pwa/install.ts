@@ -5,6 +5,17 @@ export interface BeforeInstallPromptEvent extends Event {
 
 export type InstallState = "prompt" | "installed" | "manual";
 
+declare global {
+  interface Window {
+    __mdgInstallPrompt?: BeforeInstallPromptEvent;
+  }
+}
+
+// Runs in <head> before hydration so Chrome's early beforeinstallprompt is not lost.
+export const earlyInstallPromptScript = `try{window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();window.__mdgInstallPrompt=e;})}catch(e){}`;
+
+type PromptHost = Pick<Window, "__mdgInstallPrompt">;
+
 export function isStandaloneWindow(
   win: Pick<Window, "matchMedia" | "navigator">
 ): boolean {
@@ -22,4 +33,24 @@ export function resolveInstallState(
 ): InstallState {
   if (installed) return "installed";
   return hasInstallPrompt ? "prompt" : "manual";
+}
+
+export function captureInstallPrompt(
+  host: PromptHost,
+  event: Event
+): BeforeInstallPromptEvent {
+  event.preventDefault();
+  const promptEvent = event as BeforeInstallPromptEvent;
+  host.__mdgInstallPrompt = promptEvent;
+  return promptEvent;
+}
+
+export function takeInstallPrompt(host: PromptHost): BeforeInstallPromptEvent | null {
+  const promptEvent = host.__mdgInstallPrompt ?? null;
+  delete host.__mdgInstallPrompt;
+  return promptEvent;
+}
+
+export function clearInstallPrompt(host: PromptHost): void {
+  delete host.__mdgInstallPrompt;
 }

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Barlow, Barlow_Condensed, IBM_Plex_Mono } from "next/font/google";
 import { ServiceWorkerRegistration } from "@/components/pwa/ServiceWorkerRegistration";
+import { earlyInstallPromptScript } from "@/lib/pwa/install";
 import { AppShell } from "@/components/layout/AppShell";
 import { getSiteUrl } from "@/lib/site-url";
 import "./globals.css";
@@ -78,6 +79,7 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script dangerouslySetInnerHTML={{ __html: earlyInstallPromptScript }} />
       </head>
       <body className="min-h-dvh bg-background text-on-background antialiased">
         <AppShell>{children}</AppShell>
